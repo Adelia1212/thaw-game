@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>THAW — Save Christmas Morning</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0b1526; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; }
+  #gameCanvas { position:fixed; inset:0; display:block; touch-action:none; }
+
+  /* ---------- Loading / title ---------- */
+  #loadingScreen {
+    position:fixed; inset:0; z-index:40; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    background:radial-gradient(ellipse at 50% 120%, #274b73 0%, #12263f 45%, #0b1526 100%);
+  }
+  #loadingScreen .snowEmoji { font-size:44px; margin-bottom:6px; }
+  #loadingScreen h1 {
+    font-size:min(17vw,104px); letter-spacing:14px; font-weight:900; line-height:1;
+    background:linear-gradient(180deg,#ffffff 20%,#bfe3ff 55%,#ffd98a 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 42px rgba(140,200,255,.25);
+  }
+  #loadingScreen h2 { font-size:min(5vw,24px); letter-spacing:4px; font-weight:600; color:#ffd98a; margin:8px 0 18px; }
+  #loadingScreen p.story { max-width:560px; font-size:15px; line-height:1.55; color:#cfe6ff; margin-bottom:22px; }
+  #loadBarWrap { width:min(78vw,420px); height:16px; border-radius:9px; background:rgba(255,255,255,.14); overflow:hidden; border:1px solid rgba(255,255,255,.25); }
+  #loadBar { height:100%; width:0%; border-radius:9px; background:linear-gradient(90deg,#7fd4ff,#ffd98a); transition:width .2s; }
+  #loadText { margin-top:10px; font-size:13px; color:#9fc6ee; letter-spacing:1px; min-height:18px; }
+  #startBtn {
+    display:none; margin-top:14px; padding:16px 58px; font-size:22px; font-weight:800; letter-spacing:3px;
+    color:#3a2403; background:linear-gradient(180deg,#ffe6a8,#ffb84d); border:none; border-radius:40px;
+    cursor:pointer; box-shadow:0 6px 28px rgba(255,184,77,.45);
+  }
+  #startBtn:active { transform:scale(.97); }
+  #controlsHint { margin-top:20px; font-size:13px; line-height:1.7; color:#8fb8dd; }
+  #controlsHint b { color:#e8f4ff; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; z-index:20; pointer-events:none; display:none; }
+  #topBar {
+    position:absolute; top:10px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:14px; padding:9px 18px; border-radius:30px;
+    background:rgba(10,22,40,.55); border:1px solid rgba(160,210,255,.35); backdrop-filter:blur(4px);
+    font-weight:700; letter-spacing:1px; white-space:nowrap;
+  }
+  #thawPct { color:#ffd98a; font-size:19px; }
+  #hudBarWrap { width:min(34vw,210px); height:11px; border-radius:6px; background:rgba(255,255,255,.16); overflow:hidden; }
+  #hudBar { height:100%; width:0%; background:linear-gradient(90deg,#7fd4ff,#ffd98a); transition:width .35s; }
+  #timer { color:#cfe6ff; font-size:17px; min-width:58px; text-align:center; }
+  #timer.low { color:#ff9a8a; }
+  #targetCount { color:#bfe3ff; font-size:15px; }
+  #prompt {
+    position:absolute; bottom:19%; left:50%; transform:translateX(-50%);
+    padding:9px 20px; border-radius:24px; font-size:16px; font-weight:700; letter-spacing:.5px;
+    background:rgba(10,22,40,.6); border:1px solid rgba(255,217,138,.55); color:#ffe6a8;
+    display:none; white-space:nowrap;
+  }
+  #streetToast {
+    position:absolute; top:17%; left:50%; transform:translateX(-50%);
+    font-size:min(7vw,34px); font-weight:900; letter-spacing:2px; color:#ffe6a8;
+    text-shadow:0 2px 18px rgba(255,160,60,.8); opacity:0; transition:opacity .4s; white-space:nowrap;
+  }
+  #muteBtn {
+    position:absolute; top:10px; right:12px; width:44px; height:44px; border-radius:50%;
+    background:rgba(10,22,40,.55); border:1px solid rgba(160,210,255,.35); color:#fff;
+    font-size:19px; cursor:pointer; pointer-events:auto;
+  }
+
+  /* ---------- Touch controls ---------- */
+  #joyBase {
+    position:absolute; bottom:26px; left:22px; width:128px; height:128px; border-radius:50%;
+    background:rgba(255,255,255,.08); border:2px solid rgba(180,220,255,.4); display:none; pointer-events:auto;
+  }
+  #joyKnob {
+    position:absolute; left:50%; top:50%; width:56px; height:56px; border-radius:50%;
+    background:rgba(200,230,255,.45); border:2px solid rgba(255,255,255,.7);
+    transform:translate(-50%,-50%);
+  }
+  #thawBtn {
+    position:absolute; bottom:38px; right:24px; width:104px; height:104px; border-radius:50%;
+    background:radial-gradient(circle at 50% 38%, #ffe6a8, #ff9d3c 72%); border:3px solid rgba(255,255,255,.75);
+    color:#4a2a02; font-size:19px; font-weight:900; letter-spacing:1px; display:none; pointer-events:auto;
+    box-shadow:0 0 30px rgba(255,170,70,.55);
+  }
+  #thawBtn:active { transform:scale(.95); }
+
+  /* ---------- End screens ---------- */
+  #endScreen {
+    position:fixed; inset:0; z-index:40; display:none; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:20px;
+    background:radial-gradient(ellipse at 50% 115%, rgba(255,170,80,.4) 0%, rgba(14,30,52,.88) 55%, rgba(8,16,30,.95) 100%);
+  }
+  #endScreen h1 { font-size:min(11vw,58px); font-weight:900; letter-spacing:3px; color:#ffe6a8; text-shadow:0 0 34px rgba(255,170,70,.75); }
+  #endScreen p { margin:16px 0 26px; font-size:17px; line-height:1.6; color:#dcefff; max-width:520px; }
+  #againBtn {
+    padding:15px 50px; font-size:20px; font-weight:800; letter-spacing:2px; color:#3a2403;
+    background:linear-gradient(180deg,#ffe6a8,#ffb84d); border:none; border-radius:40px; cursor:pointer;
+    box-shadow:0 6px 28px rgba(255,184,77,.45);
+  }
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./"}}</script>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="loadingScreen">
+  <div class="snowEmoji">❄️🎄❄️</div>
+  <h1>THAW</h1>
+  <h2>SAVE CHRISTMAS MORNING</h2>
+  <p class="story">The whole city froze solid overnight. You are the little elf with the magic warmth lantern.
+  Thaw every street before sunrise and light the giant Christmas tree!</p>
+  <div id="loadBarWrap"><div id="loadBar"></div></div>
+  <div id="loadText">Loading… 0%</div>
+  <button id="startBtn">▶ START</button>
+  <div id="controlsHint">
+    <b>PC:</b> WASD / Arrows move · Drag mouse camera · Hold <b>E</b> or mouse to thaw · Shift run<br>
+    <b>Phone:</b> Left joystick move · Drag right side camera · Hold <b>THAW</b> button
+  </div>
+</div>
+
+<div id="hud">
+  <div id="topBar">
+    <span id="thawPct">0%</span>
+    <div id="hudBarWrap"><div id="hudBar"></div></div>
+    <span id="timer">4:00</span>
+    <span id="targetCount">🧊 0</span>
+  </div>
+  <button id="muteBtn">🔊</button>
+  <div id="streetToast"></div>
+  <div id="prompt"></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="thawBtn">THAW</button>
+</div>
+
+<div id="endScreen">
+  <h1 id="endTitle">🎄 MERRY CHRISTMAS!</h1>
+  <p id="endText"></p>
+  <button id="againBtn">PLAY AGAIN</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './GLTFLoader.js';
+
+/* ================================================================
+   THAW — Save Christmas Morning
+   Wish #9 "Thaw the frozen city" (Madse) — #SomeonesSanta
+   Meshy models: elf (rigged+animated), giant tree, bakery.
+   Everything else procedural. PC + mobile, same movement code.
+   ================================================================ */
+
+// ---------------- Config ----------------
+const CFG = {
+  worldRadius: 54,
+  elfHeight: 1.22,
+  walkSpeed: 4.6,
+  runSpeed: 7.6,
+  thawRange: 6.0,
+  thawSeconds: 2.1,
+  timeLimit: 240,
+  camDist: 9.5,
+  camMinPitch: 0.12,
+  camMaxPitch: 1.15,
+};
+const STREET_NAMES = ['Bakery Lane', 'Toy Street', 'Candy Row', 'Reindeer Road'];
+
+// ---------------- State (all declared up front) ----------------
+const S = {
+  started: false, over: false, won: false, muted: false,
+  timeLeft: CFG.timeLimit, thawed: 0, totalTargets: 0,
+  keys: {}, joy: { x: 0, y: 0, active: false, id: null },
+  thawHeld: false, camYaw: 0, camPitch: 0.42,
+  elfPos: new THREE.Vector3(0, 0, 13), elfYaw: Math.PI, elfSpeedNow: 0,
+  targets: [], colliders: [], streetsDone: [false, false, false, false],
+  audio: null, musicTimer: null, noteIdx: 0, crackleAt: 0,
+  fireworks: [], sparkles: null, snow: null, lanternLight: null,
+  treeGroup: null, treeGlow: null, mixer: null, actions: {}, curAction: '',
+  elf: null, clock: new THREE.Clock(), elapsed: 0, toastAt: 0,
+};
+
+// ---------------- Renderer / scene ----------------
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x10233d);
+scene.fog = new THREE.Fog(0x16293f, 55, 130);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 300);
+
+const hemi = new THREE.HemisphereLight(0xbdd8ff, 0x2c3e55, 0.85);
+scene.add(hemi);
+const moon = new THREE.DirectionalLight(0xcfe4ff, 1.15);
+moon.position.set(-30, 46, -22);
+moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024);
+moon.shadow.camera.left = -34; moon.shadow.camera.right = 34;
+moon.shadow.camera.top = 34; moon.shadow.camera.bottom = -34;
+moon.shadow.camera.far = 130;
+moon.shadow.bias = -0.0006;
+scene.add(moon); scene.add(moon.target);
+const plazaGlow = new THREE.PointLight(0xffc37a, 0, 46, 1.6);
+plazaGlow.position.set(0, 8, 0);
+scene.add(plazaGlow);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------------- Shared materials / geometry ----------------
+const MAT = {
+  snowGround: new THREE.MeshStandardMaterial({ color: 0xdfeaf6, roughness: 0.95 }),
+  plaza: new THREE.MeshStandardMaterial({ color: 0xc9d9ea, roughness: 0.9 }),
+  streetIce: new THREE.MeshStandardMaterial({ color: 0x9fd0ee, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }),
+  streetWarm: new THREE.MeshStandardMaterial({ color: 0x8a7a68, roughness: 0.95 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x553a22, roughness: 0.9 }),
+  snowWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }),
+  carrot: new THREE.MeshStandardMaterial({ color: 0xf07d1e, roughness: 0.8 }),
+  coal: new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.6 }),
+  lampPole: new THREE.MeshStandardMaterial({ color: 0x2e4a3a, roughness: 0.6, metalness: 0.4 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.35, metalness: 0.7 }),
+};
+const ICE_TINT = new THREE.Color(0x8fb8d8);   // frozen multiply tint
+const WARM_TINT = new THREE.Color(0xffffff);  // thawed
+
+function box(w, h, d, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function cyl(rt, rb, h, mat, x = 0, y = 0, z = 0, seg = 12) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function glowSprite(color, scale) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, color);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, opacity: 0,
+  }));
+  sp.scale.set(scale, scale, 1);
+  return sp;
+}
+
+// ---------------- Ground, plaza, streets ----------------
+const streetIceMeshes = [];
+function buildGround() {
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(CFG.worldRadius + 26, 48), MAT.snowGround);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(13.5, 40), MAT.plaza);
+  plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02;
+  plaza.receiveShadow = true;
+  scene.add(plaza);
+
+  // plaza ring trim
+  const ring = new THREE.Mesh(new THREE.RingGeometry(13.1, 13.5, 40),
+    new THREE.MeshStandardMaterial({ color: 0xb03a3a, roughness: 0.8 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.035;
+  scene.add(ring);
+
+  for (let s = 0; s < 4; s++) {
+    const a = s * Math.PI / 2;
+    const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    // warm street base (revealed when thawed)
+    const warm = new THREE.Mesh(new THREE.PlaneGeometry(9, 40), MAT.streetWarm);
+    warm.rotation.x = -Math.PI / 2; warm.rotation.z = -a;
+    warm.position.set(dir.x * 32, 0.015, dir.z * 32);
+    warm.receiveShadow = true;
+    scene.add(warm);
+    // ice sheet over it (fades on street complete)
+    const ice = new THREE.Mesh(new THREE.PlaneGeometry(9, 40), MAT.streetIce.clone());
+    ice.rotation.x = -Math.PI / 2; ice.rotation.z = -a;
+    ice.position.set(dir.x * 32, 0.045, dir.z * 32);
+    ice.receiveShadow = true;
+    scene.add(ice);
+    streetIceMeshes.push(ice);
+  }
+
+  // distant snowy hills + pine silhouettes
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0xc7d9ec, roughness: 1 });
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + 0.35;
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(26 + (i % 3) * 9, 20, 12), hillMat);
+    hill.scale.y = 0.32;
+    hill.position.set(Math.sin(a) * 108, -2, Math.cos(a) * 108);
+    scene.add(hill);
+  }
+  const pineMat = new THREE.MeshStandardMaterial({ color: 0x2c5a44, roughness: 0.95 });
+  const trunkMat = MAT.woodDark;
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = CFG.worldRadius + 7 + Math.random() * 20;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (Math.abs(Math.sin(a * 2)) < 0.16 && r < CFG.worldRadius + 14) continue; // keep street views open
+    const h = 4.5 + Math.random() * 3.5;
+    const pine = new THREE.Group();
+    pine.add(cyl(0.16, 0.22, 1.1, trunkMat, 0, 0.55, 0));
+    for (let k = 0; k < 3; k++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7 - k * 0.42, h * 0.42, 9), pineMat);
+      cone.position.y = 1 + k * h * 0.26 + h * 0.2;
+      cone.castShadow = true;
+      pine.add(cone);
+    }
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.8, 9), MAT.snowWhite);
+    cap.position.y = 1 + 2 * h * 0.26 + h * 0.2 + 0.55;
+    pine.add(cap);
+    pine.position.set(x, 0, z);
+    scene.add(pine);
+  }
+}
+
+// ---------------- Procedural props ----------------
+function makeSnowman(scarfColor) {
+  const g = new THREE.Group();
+  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 14), MAT.snowWhite);
+  b1.position.y = 0.55; b1.castShadow = true;
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 14), MAT.snowWhite);
+  b2.position.y = 1.32; b2.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), MAT.snowWhite);
+  head.position.y = 1.95; head.castShadow = true;
+  g.add(b1, b2, head);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 10), MAT.carrot);
+  nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.95, 0.42);
+  g.add(nose);
+  for (const sx of [-0.11, 0.11]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), MAT.coal);
+    eye.position.set(sx, 2.05, 0.29); g.add(eye);
+  }
+  for (let i = 0; i < 3; i++) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), MAT.coal);
+    btn.position.set(0, 1.48 - i * 0.24, 0.42 - i * 0.03); g.add(btn);
+  }
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 10, 20),
+    new THREE.MeshStandardMaterial({ color: scarfColor, roughness: 0.9 }));
+  scarf.rotation.x = Math.PI / 2; scarf.position.y = 1.68; scarf.castShadow = true;
+  g.add(scarf);
+  const tail = box(0.2, 0.55, 0.06, scarf.material, 0.24, 1.38, 0.3);
+  tail.rotation.z = 0.18; g.add(tail);
+  const hat = cyl(0.24, 0.24, 0.34, MAT.coal, 0, 2.32, 0, 16);
+  const brim = cyl(0.38, 0.38, 0.05, MAT.coal, 0, 2.17, 0, 16);
+  g.add(hat, brim);
+  for (const sx of [-1, 1]) {
+    const arm = cyl(0.03, 0.045, 0.95, MAT.woodDark, sx * 0.62, 1.5, 0, 7);
+    arm.rotation.z = sx * 1.05; g.add(arm);
+  }
+  return g;
+}
+
+function makeLamp() {
+  const g = new THREE.Group();
+  g.add(cyl(0.3, 0.38, 0.35, MAT.lampPole, 0, 0.17, 0));
+  g.add(cyl(0.07, 0.1, 3.1, MAT.lampPole, 0, 1.85, 0));
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2e7a44, roughness: 0.9 }));
+  wreath.position.y = 2.55; wreath.castShadow = true;
+  g.add(wreath);
+  const bow = box(0.2, 0.16, 0.08, new THREE.MeshStandardMaterial({ color: 0xc22e2e, roughness: 0.8 }), 0, 2.28, 0.3);
+  g.add(bow);
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0xffe2b0, emissive: 0xffb84d, emissiveIntensity: 0.06, roughness: 0.4,
+  });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), bulbMat);
+  bulb.position.y = 3.62; g.add(bulb);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 8), MAT.lampPole);
+  cap.position.y = 3.95; cap.castShadow = true; g.add(cap);
+  const snowCap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.2, 8), MAT.snowWhite);
+  snowCap.position.y = 4.08; g.add(snowCap);
+  const glow = glowSprite('rgba(255,180,90,0.55)', 3.4);
+  glow.position.y = 3.62; g.add(glow);
+  g.userData.bulbMat = bulbMat;
+  g.userData.glow = glow;
+  return g;
+}
+
+function makeGift(color, ribbon) {
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
+  const r = new THREE.MeshStandardMaterial({ color: ribbon, roughness: 0.5 });
+  g.add(box(0.72, 0.55, 0.72, m, 0, 0.28, 0));
+  g.add(box(0.78, 0.14, 0.78, m, 0, 0.6, 0));
+  g.add(box(0.16, 0.7, 0.8, r, 0, 0.35, 0));
+  g.add(box(0.8, 0.7, 0.16, r, 0, 0.35, 0));
+  return g;
+}
+
+// Procedural storybook house (building variant, thaw target)
+function makeHouse(wallColor, roofColor) {
+  const g = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.85 });
+  const winMat = new THREE.MeshStandardMaterial({
+    color: 0xffd9a0, emissive: 0xffa63d, emissiveIntensity: 0.05, roughness: 0.4,
+  });
+  g.add(box(5.6, 3.6, 5.2, wallMat, 0, 1.8, 0));
+  g.add(box(5.9, 0.5, 5.5, MAT.woodDark, 0, 0.25, 0)); // stone base skirt
+  // prism roof
+  const roofShape = new THREE.Shape();
+  roofShape.moveTo(-3.3, 0); roofShape.lineTo(3.3, 0); roofShape.lineTo(0, 2.7); roofShape.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 5.9, bevelEnabled: false });
+  const roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.set(0, 3.6, -2.95);
+  roof.castShadow = true; roof.receiveShadow = true;
+  g.add(roof);
+  // snow slabs on roof slopes
+  for (const sx of [-1, 1]) {
+    const slab = box(3.85, 0.16, 6.0, MAT.snowWhite, sx * 1.62, 4.98, 0);
+    slab.rotation.z = sx * -0.685;
+    g.add(slab);
+  }
+  g.add(box(0.7, 1.5, 0.7, new THREE.MeshStandardMaterial({ color: 0x9a4a3a, roughness: 0.9 }), 1.7, 5.9, -1.2));
+  g.add(box(0.9, 0.22, 0.9, MAT.snowWhite, 1.7, 6.72, -1.2));
+  // door + wreath
+  g.add(box(1.05, 2.1, 0.14, MAT.wood, 0, 1.05, 2.64));
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0x2e7a44, roughness: 0.9 }));
+  wreath.position.set(0, 1.55, 2.76); g.add(wreath);
+  // windows front + sides
+  const winPos = [[-1.8, 1.9, 2.62, 0], [1.8, 1.9, 2.62, 0], [-2.82, 1.9, 0, -Math.PI / 2], [2.82, 1.9, 0, Math.PI / 2]];
+  for (const [x, y, z, ry] of winPos) {
+    const frame = box(1.06, 1.36, 0.1, MAT.woodDark, x, y, z);
+    frame.rotation.y = ry; g.add(frame);
+    const glass = box(0.88, 1.18, 0.12, winMat, x, y, z);
+    glass.rotation.y = ry; g.add(glass);
+    const sill = box(1.2, 0.14, 0.3, MAT.snowWhite, x, y - 0.75, z);
+    sill.rotation.y = ry; g.add(sill);
+  }
+  // garland over door
+  const garland = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.13, 8, 18, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0x2e7a44, roughness: 0.9 }));
+  garland.position.set(0, 2.25, 2.7); g.add(garland);
+  g.userData.winMat = winMat;
+  g.userData.tintMats = [wallMat, roofMat];
+  return g;
+}
+
+// ---------------- Loading ----------------
+const loadBar = document.getElementById('loadBar');
+const loadText = document.getElementById('loadText');
+const startBtn = document.getElementById('startBtn');
+const manager = new THREE.LoadingManager();
+manager.onProgress = (url, done, total) => {
+  const pct = Math.round((done / total) * 100);
+  loadBar.style.width = pct + '%';
+  loadText.textContent = 'Loading the frozen city… ' + pct + '%';
+};
+manager.onLoad = () => {
+  loadBar.style.width = '100%';
+  loadText.textContent = 'The city is frozen. Your lantern is ready.';
+  startBtn.style.display = 'block';
+};
+const gltfLoader = new GLTFLoader(manager);
+const MODELS = {};
+function loadModel(key, path) {
+  return new Promise((resolve, reject) => {
+    gltfLoader.load(path, (g) => { MODELS[key] = g; resolve(g); }, undefined, reject);
+  });
+}
+
+// Clone a Meshy building with its own materials so tint can animate per building
+function cloneTintable(srcScene) {
+  const clone = srcScene.clone(true);
+  const mats = [];
+  clone.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      o.material = o.material.clone();
+      mats.push(o.material);
+    }
+  });
+  return { group: clone, mats };
+}
+function fitToHeight(obj, targetH) {
+  const b = new THREE.Box3().setFromObject(obj);
+  const size = b.getSize(new THREE.Vector3());
+  const s = targetH / size.y;
+  obj.scale.setScalar(s);
+  const b2 = new THREE.Box3().setFromObject(obj);
+  obj.position.y -= b2.min.y;
+  return { size: size.multiplyScalar(s), scale: s };
+}
+
+// ---------------- Targets ----------------
+const beaconMat = new THREE.MeshBasicMaterial({
+  color: 0x9fdcff, transparent: true, opacity: 0.16,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+});
+function registerTarget(group, mats, street, radius, glowMats = []) {
+  const pos = new THREE.Vector3();
+  group.getWorldPosition(pos);
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.4, 26, 14, 1, true), beaconMat);
+  beacon.position.set(pos.x, 13, pos.z);
+  scene.add(beacon);
+  const t = {
+    group, mats, glowMats, street, pos: pos.clone(),
+    progress: 0, done: false, beacon,
+    baseColors: mats.map((m) => m.color.clone()),
+  };
+  for (const m of mats) m.color.copy(t.baseColors[mats.indexOf(m)]).multiply(ICE_TINT);
+  S.targets.push(t);
+  S.colliders.push({ x: pos.x, z: pos.z, r: radius });
+  return t;
+}
+function applyThawVisual(t) {
+  const p = t.progress;
+  const tint = ICE_TINT.clone().lerp(WARM_TINT, p);
+  t.mats.forEach((m, i) => m.color.copy(t.baseColors[i]).multiply(tint));
+  for (const gm of t.glowMats) {
+    if (gm.emissiveIntensity !== undefined) gm.emissiveIntensity = 0.05 + p * 1.5;
+    if (gm.opacity !== undefined && gm.isSpriteMaterial) gm.opacity = p * 0.85;
+  }
+  t.beacon.material = beaconMat;
+  t.beacon.visible = !t.done;
+  t.beacon.scale.set(1 - p * 0.6, 1, 1 - p * 0.6);
+}
+
+// ---------------- City assembly ----------------
+const HOUSE_STYLES = [
+  [0xf2d8b8, 0xa83c32], [0xcfe3f2, 0x3a5a8a], [0xf6e3c8, 0x2e7a5a], [0xf2c9c9, 0x7a3a5a],
+];
+const BAKERY_TINTS = [0xffffff, 0xffd9c9, 0xd9ecff, 0xfff3c9];
+function buildCity() {
+  buildGround();
+
+  // Giant tree (plaza centerpiece) — lights up at the end
+  const treeClone = cloneTintable(MODELS.tree.scene);
+  const treeWrap = new THREE.Group();
+  treeWrap.add(treeClone.group);
+  fitToHeight(treeWrap, 15);
+  scene.add(treeWrap);
+  S.treeGroup = treeWrap;
+  S.treeMats = treeClone.mats;
+  S.treeBaseColors = treeClone.mats.map((m) => m.color.clone());
+  treeClone.mats.forEach((m, i) => m.color.copy(S.treeBaseColors[i]).multiply(ICE_TINT));
+  S.colliders.push({ x: 0, z: 0, r: 3.4 });
+  S.treeGlow = glowSprite('rgba(255,190,100,0.6)', 17);
+  S.treeGlow.position.set(0, 8, 0);
+  scene.add(S.treeGlow);
+  // gifts around tree
+  const giftCols = [[0xc22e2e, 0xffd98a], [0x2e7a44, 0xc22e2e], [0x3a5a8a, 0xffffff], [0x8a3a7a, 0xffd98a]];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    const gift = makeGift(giftCols[i % 4][0], giftCols[i % 4][1]);
+    gift.position.set(Math.sin(a) * 4.6, 0, Math.cos(a) * 4.6);
+    gift.rotation.y = a;
+    scene.add(gift);
+  }
+
+  // Streets: buildings both sides
+  for (let s = 0; s < 4; s++) {
+    const a = s * Math.PI / 2;
+    const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    const side = new THREE.Vector3(dir.z, 0, -dir.x);
+    const spots = [19, 27.5, 36, 44.5];
+    spots.forEach((dist, i) => {
+      for (const sd of [-1, 1]) {
+        const px = dir.x * dist + side.x * sd * 8.6;
+        const pz = dir.z * dist + side.z * sd * 8.6;
+        const faceYaw = Math.atan2(-side.x * sd, -side.z * sd);
+        // rotate 4 building kinds: bakery / house / toy shop / gingerbread
+        const kind = (i * 2 + (sd > 0 ? 1 : 0) + s) % 4;
+        let wrap, mats, glowMats = [], radius = 3.6;
+        if (kind === 0 || kind === 2) {
+          const src = kind === 0 ? MODELS.bakery : MODELS.toyshop;
+          const c = cloneTintable(src.scene);
+          wrap = new THREE.Group(); wrap.add(c.group);
+          if (kind === 0) {
+            const tint = new THREE.Color(BAKERY_TINTS[(i + s) % 4]);
+            c.mats.forEach((m) => m.color.multiply(tint));
+          }
+          fitToHeight(wrap, 8.6);
+          mats = c.mats;
+        } else if (kind === 3) {
+          const c = cloneTintable(MODELS.gingerbread.scene);
+          wrap = new THREE.Group(); wrap.add(c.group);
+          fitToHeight(wrap, 5.4); // wide villa, keep footprint sane
+          mats = c.mats;
+          radius = 4.3;
+        } else {
+          const style = HOUSE_STYLES[(i + s + (sd > 0 ? 2 : 0)) % 4];
+          wrap = makeHouse(style[0], style[1]);
+          mats = wrap.userData.tintMats;
+          glowMats = [wrap.userData.winMat];
+        }
+        wrap.position.x = px; wrap.position.z = pz;
+        wrap.rotation.y = faceYaw;
+        scene.add(wrap);
+        registerTarget(wrap, mats, s, radius, glowMats);
+      }
+    });
+
+    // lamps along street (light up with their street)
+    for (const dist of [16, 24, 32, 40, 48]) {
+      for (const sd of [-1, 1]) {
+        const lamp = makeLamp();
+        lamp.position.set(dir.x * dist + side.x * sd * 5.4, 0, dir.z * dist + side.z * sd * 5.4);
+        lamp.rotation.y = Math.atan2(-side.x * sd, -side.z * sd);
+        scene.add(lamp);
+        S.colliders.push({ x: lamp.position.x, z: lamp.position.z, r: 0.45 });
+        (S['lamps' + s] = S['lamps' + s] || []).push(lamp);
+      }
+    }
+    // snowmen
+    const snowman = makeSnowman([0xc22e2e, 0x3a5a8a, 0x2e7a44, 0x8a3a7a][s]);
+    snowman.position.set(dir.x * 22 + side.x * (s % 2 ? -6.4 : 6.4), 0, dir.z * 22 + side.z * (s % 2 ? -6.4 : 6.4));
+    snowman.rotation.y = Math.atan2(-dir.x, -dir.z) + 0.5;
+    scene.add(snowman);
+    S.colliders.push({ x: snowman.position.x, z: snowman.position.z, r: 0.8 });
+  }
+
+  // plaza lamps + snowmen
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    const lamp = makeLamp();
+    lamp.position.set(Math.sin(a) * 11.5, 0, Math.cos(a) * 11.5);
+    scene.add(lamp);
+    S.colliders.push({ x: lamp.position.x, z: lamp.position.z, r: 0.45 });
+    (S.plazaLamps = S.plazaLamps || []).push(lamp);
+  }
+  S.totalTargets = S.targets.length;
+}
+
+// ---------------- Elf + lantern ----------------
+function buildElf() {
+  const gltf = MODELS.elf;
+  const elf = gltf.scene;
+  elf.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const wrap = new THREE.Group();
+  wrap.add(elf);
+  fitToHeight(wrap, CFG.elfHeight);
+  wrap.position.copy(S.elfPos);
+  scene.add(wrap);
+  S.elf = wrap;
+
+  S.mixer = new THREE.AnimationMixer(elf);
+  for (const clip of gltf.animations) {
+    S.actions[clip.name] = S.mixer.clipAction(clip);
+  }
+  playAction('Idle_11', 0);
+
+  // magic warmth lantern — follows right hand world position each frame
+  // (bone local scale is unreliable, so lantern lives in scene space)
+  S.handBone = elf.getObjectByName('mixamorigRightHand') || elf.getObjectByName('mixamorig:RightHand');
+  const lantern = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.5, metalness: 0.6 });
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0xffe2b0, emissive: 0xffa63d, emissiveIntensity: 2.6, roughness: 0.3,
+  });
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.3, 8, 1, true), frameMat);
+  cage.castShadow = true;
+  const top = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 8), frameMat);
+  top.position.y = 0.21;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 8), frameMat);
+  base.position.y = -0.17;
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), coreMat);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 6, 14, Math.PI), frameMat);
+  handle.position.y = 0.26;
+  lantern.add(cage, top, base, core, handle);
+  lantern.scale.setScalar(1.3);
+  scene.add(lantern);
+  S.lantern = lantern;
+  S.lanternCore = coreMat;
+  const glow = glowSprite('rgba(255,180,90,0.65)', 1.5);
+  lantern.add(glow);
+  glow.material.opacity = 0.9;
+  S.lanternLight = new THREE.PointLight(0xffb066, 14, 13, 1.8);
+  scene.add(S.lanternLight);
+}
+function playAction(name, fade = 0.25) {
+  if (!S.actions[name] || S.curAction === name) return;
+  const next = S.actions[name];
+  next.reset().fadeIn(fade).play();
+  if (S.actions[S.curAction]) S.actions[S.curAction].fadeOut(fade);
+  S.curAction = name;
+}
+
+// ---------------- Snow + sparkles ----------------
+function buildSnow() {
+  const N = 1600;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 130;
+    pos[i * 3 + 1] = Math.random() * 34;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 130;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  S.snow = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false,
+  }));
+  scene.add(S.snow);
+}
+function buildSparkles() {
+  const N = 420;
+  const pos = new Float32Array(N * 3);
+  const vel = new Float32Array(N * 3);
+  const life = new Float32Array(N);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    color: 0xffcf8a, size: 0.17, transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  pts.frustumCulled = false;
+  scene.add(pts);
+  S.sparkles = { pts, pos, vel, life, cursor: 0, N };
+}
+function spawnSparkle(x, y, z, spread, up) {
+  const sp = S.sparkles;
+  const i = sp.cursor; sp.cursor = (sp.cursor + 1) % sp.N;
+  sp.pos[i * 3] = x; sp.pos[i * 3 + 1] = y; sp.pos[i * 3 + 2] = z;
+  sp.vel[i * 3] = (Math.random() - 0.5) * spread;
+  sp.vel[i * 3 + 1] = Math.random() * up;
+  sp.vel[i * 3 + 2] = (Math.random() - 0.5) * spread;
+  sp.life[i] = 0.7 + Math.random() * 0.7;
+}
+function updateSparkles(dt) {
+  const sp = S.sparkles;
+  for (let i = 0; i < sp.N; i++) {
+    if (sp.life[i] <= 0) { sp.pos[i * 3 + 1] = -50; continue; }
+    sp.life[i] -= dt;
+    sp.pos[i * 3] += sp.vel[i * 3] * dt;
+    sp.pos[i * 3 + 1] += sp.vel[i * 3 + 1] * dt;
+    sp.pos[i * 3 + 2] += sp.vel[i * 3 + 2] * dt;
+    sp.vel[i * 3 + 1] -= dt * 1.6;
+  }
+  sp.pts.geometry.attributes.position.needsUpdate = true;
+}
+
+// ---------------- Audio (WebAudio, no files) ----------------
+// Jingle Bells (public domain) music-box arrangement, layers unlock as city thaws.
+const MELODY = [
+  [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1.5],[587,0.5],[659,4],
+  [698,1],[698,1],[698,1.5],[698,0.5],[698,1],[659,1],[659,0.5],[659,0.5],[659,1],[587,1],[587,1],[659,1],[587,2],[784,2],
+  [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1.5],[587,0.5],[659,4],
+  [698,1],[698,1],[698,1.5],[698,0.5],[698,1],[659,1],[659,0.5],[659,0.5],[784,1],[784,1],[698,1],[587,1],[523,4],
+];
+const BASS = [262, 262, 330, 262, 349, 349, 330, 262, 294, 294, 330, 294, 392, 392, 392, 392];
+function initAudio() {
+  if (S.audio) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+  S.audio = { ctx, master };
+  S.noteIdx = 0; S.nextNoteAt = ctx.currentTime + 0.1; S.bassIdx = 0;
+}
+function tone(freq, t, dur, vol, type = 'sine') {
+  const { ctx, master } = S.audio;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function updateMusic() {
+  if (!S.audio || S.muted || !S.started || S.over) return;
+  const { ctx } = S.audio;
+  const beat = 0.42;
+  while (S.nextNoteAt < ctx.currentTime + 0.35) {
+    const [freq, beats] = MELODY[S.noteIdx % MELODY.length];
+    const pct = S.thawed / Math.max(1, S.totalTargets);
+    tone(freq, S.nextNoteAt, 0.9, 0.16);                       // music box melody
+    tone(freq * 2, S.nextNoteAt, 0.5, 0.035);                  // sparkle octave
+    if (pct >= 0.25 && S.noteIdx % 2 === 0) {                  // bass layer
+      tone(BASS[S.bassIdx % BASS.length] / 2, S.nextNoteAt, 0.8, 0.14, 'triangle');
+      S.bassIdx++;
+    }
+    if (pct >= 0.5 && S.noteIdx % 4 === 2) {                   // sleigh bells layer
+      for (let k = 0; k < 3; k++) tone(5200 + k * 700, S.nextNoteAt + k * 0.07, 0.12, 0.018);
+    }
+    if (pct >= 0.75) tone(freq / 2, S.nextNoteAt, 1.1, 0.05, 'triangle'); // warm harmony
+    S.nextNoteAt += beats * beat;
+    S.noteIdx++;
+  }
+}
+function chime(big = false) {
+  if (!S.audio || S.muted) return;
+  const t = S.audio.ctx.currentTime;
+  const notes = big ? [523, 659, 784, 1047, 1319, 1568] : [784, 1047, 1319];
+  notes.forEach((f, i) => tone(f, t + i * 0.09, 1.2, 0.14));
+}
+function crackle() {
+  if (!S.audio || S.muted) return;
+  const { ctx, master } = S.audio;
+  const dur = 0.07;
+  const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2400;
+  const g = ctx.createGain(); g.gain.value = 0.1;
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start();
+}
+
+// ---------------- Input ----------------
+const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+window.addEventListener('keydown', (e) => {
+  S.keys[e.code] = true;
+  if (e.code === 'KeyE' || e.code === 'Space') S.thawHeld = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => {
+  S.keys[e.code] = false;
+  if (e.code === 'KeyE' || e.code === 'Space') S.thawHeld = false;
+});
+let dragging = false, dragMoved = 0, lastPX = 0, lastPY = 0, mouseDownAt = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') return;
+  dragging = true; dragMoved = 0; lastPX = e.clientX; lastPY = e.clientY;
+  mouseDownAt = performance.now();
+});
+window.addEventListener('pointermove', (e) => {
+  if (!dragging || e.pointerType === 'touch') return;
+  const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+  lastPX = e.clientX; lastPY = e.clientY;
+  dragMoved += Math.abs(dx) + Math.abs(dy);
+  if (dragMoved > 6) {
+    S.camYaw -= dx * 0.005;
+    S.camPitch = THREE.MathUtils.clamp(S.camPitch + dy * 0.004, CFG.camMinPitch, CFG.camMaxPitch);
+    S.thawHeld = false;
+  }
+});
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'touch') return;
+  dragging = false; S.thawHeld = false;
+});
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch' && S.started) S.thawHeld = true;
+});
+
+// Touch: joystick (left) + camera drag (right side) + THAW button
+const joyBase = document.getElementById('joyBase');
+const joyKnob = document.getElementById('joyKnob');
+const thawBtn = document.getElementById('thawBtn');
+let camTouch = null, camLast = { x: 0, y: 0 };
+joyBase.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  S.joy.id = t.identifier; S.joy.active = true;
+  joyMove(t);
+}, { passive: false });
+window.addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) {
+    if (S.joy.active && t.identifier === S.joy.id) joyMove(t);
+    if (camTouch !== null && t.identifier === camTouch) {
+      S.camYaw -= (t.clientX - camLast.x) * 0.006;
+      S.camPitch = THREE.MathUtils.clamp(S.camPitch + (t.clientY - camLast.y) * 0.005, CFG.camMinPitch, CFG.camMaxPitch);
+      camLast = { x: t.clientX, y: t.clientY };
+    }
+  }
+}, { passive: false });
+window.addEventListener('touchend', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === S.joy.id) {
+      S.joy.active = false; S.joy.x = 0; S.joy.y = 0; S.joy.id = null;
+      joyKnob.style.transform = 'translate(-50%,-50%)';
+    }
+    if (t.identifier === camTouch) camTouch = null;
+  }
+});
+function joyMove(t) {
+  const r = joyBase.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (t.clientX - cx) / (r.width / 2);
+  let dy = (t.clientY - cy) / (r.height / 2);
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }
+  S.joy.x = dx; S.joy.y = dy;
+  joyKnob.style.transform = `translate(calc(-50% + ${dx * 36}px), calc(-50% + ${dy * 36}px))`;
+}
+canvas.addEventListener('touchstart', (e) => {
+  for (const t of e.changedTouches) {
+    if (t.clientX > window.innerWidth * 0.4 && camTouch === null) {
+      camTouch = t.identifier; camLast = { x: t.clientX, y: t.clientY };
+    }
+  }
+}, { passive: true });
+thawBtn.addEventListener('touchstart', (e) => { e.preventDefault(); S.thawHeld = true; }, { passive: false });
+thawBtn.addEventListener('touchend', (e) => { e.preventDefault(); S.thawHeld = false; }, { passive: false });
+thawBtn.addEventListener('mousedown', () => { S.thawHeld = true; });
+thawBtn.addEventListener('mouseup', () => { S.thawHeld = false; });
+
+// ---------------- HUD ----------------
+const hud = document.getElementById('hud');
+const thawPctEl = document.getElementById('thawPct');
+const hudBar = document.getElementById('hudBar');
+const timerEl = document.getElementById('timer');
+const targetCountEl = document.getElementById('targetCount');
+const promptEl = document.getElementById('prompt');
+const toastEl = document.getElementById('streetToast');
+function updateHUD() {
+  const pct = Math.round((S.thawed / Math.max(1, S.totalTargets)) * 100);
+  thawPctEl.textContent = pct + '%';
+  hudBar.style.width = pct + '%';
+  const t = Math.max(0, Math.ceil(S.timeLeft));
+  timerEl.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  timerEl.classList.toggle('low', S.timeLeft < 45);
+  targetCountEl.textContent = '🧊 ' + (S.totalTargets - S.thawed);
+}
+function toast(text) {
+  toastEl.textContent = text;
+  toastEl.style.opacity = '1';
+  S.toastAt = S.elapsed + 2.6;
+}
+document.getElementById('muteBtn').addEventListener('click', (e) => {
+  S.muted = !S.muted;
+  e.target.textContent = S.muted ? '🔇' : '🔊';
+});
+
+// ---------------- Game logic ----------------
+function nearestFrozen() {
+  let best = null, bestD = CFG.thawRange;
+  for (const t of S.targets) {
+    if (t.done) continue;
+    const d = Math.hypot(S.elfPos.x - t.pos.x, S.elfPos.z - t.pos.z);
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  return best;
+}
+function completeTarget(t) {
+  t.done = true; t.progress = 1;
+  applyThawVisual(t);
+  S.thawed++;
+  chime(false);
+  for (let i = 0; i < 46; i++) {
+    spawnSparkle(t.pos.x + (Math.random() - 0.5) * 5, 0.6 + Math.random() * 4.6,
+      t.pos.z + (Math.random() - 0.5) * 5, 2.4, 2.6);
+  }
+  // street complete?
+  const streetTargets = S.targets.filter((x) => x.street === t.street);
+  if (!S.streetsDone[t.street] && streetTargets.every((x) => x.done)) {
+    S.streetsDone[t.street] = true;
+    toast('✨ ' + STREET_NAMES[t.street] + ' thawed! ✨');
+    chime(true);
+    const lamps = S['lamps' + t.street] || [];
+    for (const lamp of lamps) {
+      lamp.userData.bulbMat.emissiveIntensity = 2.2;
+      lamp.userData.glow.material.opacity = 0.85;
+    }
+  }
+  updateHUD();
+  if (S.thawed >= S.totalTargets) winGame();
+}
+function winGame() {
+  S.over = true; S.won = true;
+  // tree lights up
+  S.treeMats.forEach((m, i) => {
+    m.color.copy(S.treeBaseColors[i]);
+    if (m.emissive) { m.emissive.set(0xff9d3c); m.emissiveIntensity = 0.35; }
+  });
+  S.treeGlow.material.opacity = 0.95;
+  plazaGlow.intensity = 260;
+  for (const lamp of S.plazaLamps || []) {
+    lamp.userData.bulbMat.emissiveIntensity = 2.4;
+    lamp.userData.glow.material.opacity = 0.9;
+  }
+  chime(true);
+  setTimeout(() => chime(true), 450);
+  launchFireworks();
+  const t = Math.max(0, Math.ceil(S.timeLeft));
+  showEnd('🎄 MERRY CHRISTMAS!',
+    `You thawed the whole city with ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} to spare! ` +
+    'The giant tree is lit, every street glows warm, and Christmas morning is saved. Great job, little elf!');
+}
+function loseGame() {
+  S.over = true; S.won = false;
+  showEnd('🌅 THE SUN IS UP…',
+    `Christmas morning came and ${S.totalTargets - S.thawed} buildings are still frozen. ` +
+    'Shake the frost off your boots and try again, little elf — the city believes in you!');
+}
+function showEnd(title, text) {
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endText').textContent = text;
+  setTimeout(() => { document.getElementById('endScreen').style.display = 'flex'; }, S.won ? 2600 : 600);
+}
+document.getElementById('againBtn').addEventListener('click', () => location.reload());
+
+function launchFireworks() {
+  const colors = [0xffd98a, 0xff8a8a, 0x8ad4ff, 0xa8ffb0, 0xffa8e8];
+  for (let b = 0; b < 7; b++) {
+    setTimeout(() => {
+      const cx = (Math.random() - 0.5) * 44, cy = 19 + Math.random() * 9, cz = (Math.random() - 0.5) * 44;
+      const N = 130;
+      const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        pos[i * 3] = cx; pos[i * 3 + 1] = cy; pos[i * 3 + 2] = cz;
+        const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+        const sp = 5.5 + Math.random() * 4;
+        vel[i * 3] = Math.sin(ph) * Math.cos(th) * sp;
+        vel[i * 3 + 1] = Math.cos(ph) * sp;
+        vel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * sp;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: colors[b % colors.length], size: 0.3, transparent: true, opacity: 1,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      pts.frustumCulled = false;
+      scene.add(pts);
+      S.fireworks.push({ pts, pos, vel, life: 1.9 });
+    }, b * 420);
+  }
+}
+function updateFireworks(dt) {
+  for (const f of S.fireworks) {
+    if (f.life <= 0) continue;
+    f.life -= dt;
+    for (let i = 0; i < f.pos.length / 3; i++) {
+      f.pos[i * 3] += f.vel[i * 3] * dt;
+      f.pos[i * 3 + 1] += f.vel[i * 3 + 1] * dt;
+      f.pos[i * 3 + 2] += f.vel[i * 3 + 2] * dt;
+      f.vel[i * 3 + 1] -= dt * 4.2;
+    }
+    f.pts.material.opacity = Math.max(0, f.life / 1.9);
+    f.pts.geometry.attributes.position.needsUpdate = true;
+    if (f.life <= 0) scene.remove(f.pts);
+  }
+}
+
+// ---------------- Movement + camera (shared PC/mobile) ----------------
+const _v = new THREE.Vector3();
+function updateElf(dt) {
+  let ix = 0, iz = 0;
+  if (S.keys['KeyW'] || S.keys['ArrowUp']) iz += 1;
+  if (S.keys['KeyS'] || S.keys['ArrowDown']) iz -= 1;
+  if (S.keys['KeyA'] || S.keys['ArrowLeft']) ix -= 1;
+  if (S.keys['KeyD'] || S.keys['ArrowRight']) ix += 1;
+  if (S.joy.active) { ix += S.joy.x; iz -= S.joy.y; }
+  const len = Math.hypot(ix, iz);
+  const running = S.keys['ShiftLeft'] || S.keys['ShiftRight'] || (S.joy.active && len > 0.92);
+  const speed = running ? CFG.runSpeed : CFG.walkSpeed;
+
+  if (len > 0.08 && !S.over) {
+    const nx = ix / Math.max(1, len), nz = iz / Math.max(1, len);
+    // camera-relative: forward = away from camera on ground plane
+    const fwd = _v.set(-Math.sin(S.camYaw), 0, -Math.cos(S.camYaw)).clone();
+    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const move = fwd.multiplyScalar(nz).add(right.multiplyScalar(nx));
+    if (move.lengthSq() > 0.001) {
+      move.normalize();
+      S.elfPos.addScaledVector(move, speed * Math.min(1, len) * dt);
+      const targetYaw = Math.atan2(move.x, move.z);
+      let d = targetYaw - S.elfYaw;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      S.elfYaw += d * Math.min(1, dt * 11);
+      S.elfSpeedNow = speed * Math.min(1, len);
+    }
+  } else {
+    S.elfSpeedNow = 0;
+  }
+
+  // collisions: slide around circles
+  for (const c of S.colliders) {
+    const dx = S.elfPos.x - c.x, dz = S.elfPos.z - c.z;
+    const d = Math.hypot(dx, dz), min = c.r + 0.42;
+    if (d < min && d > 0.0001) {
+      S.elfPos.x = c.x + (dx / d) * min;
+      S.elfPos.z = c.z + (dz / d) * min;
+    }
+  }
+  const rr = Math.hypot(S.elfPos.x, S.elfPos.z);
+  if (rr > CFG.worldRadius) {
+    S.elfPos.x *= CFG.worldRadius / rr;
+    S.elfPos.z *= CFG.worldRadius / rr;
+  }
+
+  S.elf.position.copy(S.elfPos);
+  S.elf.rotation.y = S.elfYaw;
+  if (S.elfSpeedNow > 5.6) playAction('Running');
+  else if (S.elfSpeedNow > 0.3) playAction('Walking');
+  else playAction('Idle_11');
+  if (S.mixer) S.mixer.update(dt);
+
+  // lantern follows hand, hangs below it with a gentle sway
+  if (S.lantern && S.handBone) {
+    S.handBone.getWorldPosition(_v);
+    const sway = Math.sin(S.elapsed * 2.2) * 0.03;
+    // hang beside the leg: offset to elf's right so it never hides inside the body
+    const rx = Math.cos(S.elfYaw), rz = -Math.sin(S.elfYaw);
+    S.lantern.position.set(_v.x + rx * 0.16 + sway, _v.y - 0.24, _v.z + rz * 0.16);
+    S.lantern.rotation.z = Math.sin(S.elapsed * 2.2) * 0.12;
+    S.lanternLight.position.copy(S.lantern.position);
+    const flicker = 13 + Math.sin(S.elapsed * 11) * 1.4 + Math.random() * 0.8;
+    S.lanternLight.intensity = S.thawHeld && nearestFrozen() ? flicker + 9 : flicker;
+  }
+}
+function updateCamera(dt) {
+  const cx = S.elfPos.x + Math.sin(S.camYaw) * Math.cos(S.camPitch) * CFG.camDist;
+  const cy = 1.6 + Math.sin(S.camPitch) * CFG.camDist;
+  const cz = S.elfPos.z + Math.cos(S.camYaw) * Math.cos(S.camPitch) * CFG.camDist;
+  camera.position.lerp(_v.set(cx, cy, cz), Math.min(1, dt * 7));
+  camera.lookAt(S.elfPos.x, 1.35, S.elfPos.z);
+  // shadow frustum follows elf
+  moon.position.set(S.elfPos.x - 30, 46, S.elfPos.z - 22);
+  moon.target.position.copy(S.elfPos);
+}
+
+// ---------------- Thaw + sky + timer ----------------
+const SKY_NIGHT = new THREE.Color(0x10233d);
+const SKY_DAWN = new THREE.Color(0xf2b27a);
+const FOG_NIGHT = new THREE.Color(0x16293f);
+const FOG_DAWN = new THREE.Color(0xe8c9a8);
+function updateThaw(dt) {
+  const near = S.started && !S.over ? nearestFrozen() : null;
+  if (near) {
+    promptEl.style.display = 'block';
+    promptEl.textContent = isTouch ? 'Hold THAW to melt the ice! 🔥' : 'Hold E to thaw! 🔥';
+  } else {
+    promptEl.style.display = 'none';
+  }
+  if (near && S.thawHeld) {
+    near.progress += dt / CFG.thawSeconds;
+    applyThawVisual(near);
+    // warm sparkles stream from lantern to building
+    S.lantern.getWorldPosition(_v);
+    for (let i = 0; i < 3; i++) {
+      const t = Math.random();
+      spawnSparkle(
+        _v.x + (near.pos.x - _v.x) * t + (Math.random() - 0.5) * 1.6,
+        _v.y + (2.2 - _v.y) * t + Math.random() * 1.6,
+        _v.z + (near.pos.z - _v.z) * t + (Math.random() - 0.5) * 1.6,
+        0.7, 1.1);
+    }
+    if (S.elapsed > S.crackleAt) { crackle(); S.crackleAt = S.elapsed + 0.13; }
+    // face the building while thawing
+    const targetYaw = Math.atan2(near.pos.x - S.elfPos.x, near.pos.z - S.elfPos.z);
+    let d = targetYaw - S.elfYaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    S.elfYaw += d * Math.min(1, dt * 6);
+    if (near.progress >= 1) completeTarget(near);
+  }
+  // street ice fades as its buildings thaw
+  for (let s = 0; s < 4; s++) {
+    const st = S.targets.filter((x) => x.street === s);
+    const avg = st.reduce((sum, x) => sum + x.progress, 0) / Math.max(1, st.length);
+    streetIceMeshes[s].material.opacity = 0.92 * (1 - avg);
+    streetIceMeshes[s].visible = avg < 0.99;
+  }
+  // dawn sky by overall progress
+  const pct = S.thawed / Math.max(1, S.totalTargets);
+  scene.background.copy(SKY_NIGHT).lerp(SKY_DAWN, pct * 0.85);
+  scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAWN, pct * 0.8);
+  hemi.intensity = 0.85 + pct * 0.55;
+  moon.intensity = 1.15 + pct * 1.1;
+  moon.color.set(0xcfe4ff).lerp(new THREE.Color(0xffe0b3), pct);
+  if (!S.won) plazaGlow.intensity = pct * 90;
+}
+function updateTimer(dt) {
+  if (!S.started || S.over) return;
+  S.timeLeft -= dt;
+  if (S.timeLeft <= 0) { S.timeLeft = 0; updateHUD(); loseGame(); return; }
+  updateHUD();
+}
+function updateSnow(dt) {
+  const pos = S.snow.geometry.attributes.position.array;
+  for (let i = 0; i < pos.length / 3; i++) {
+    pos[i * 3 + 1] -= dt * (1.6 + (i % 5) * 0.35);
+    pos[i * 3] += Math.sin(S.elapsed * 0.9 + i) * dt * 0.55;
+    if (pos[i * 3 + 1] < 0) {
+      pos[i * 3 + 1] = 32;
+      pos[i * 3] = S.elfPos.x + (Math.random() - 0.5) * 120;
+      pos[i * 3 + 2] = S.elfPos.z + (Math.random() - 0.5) * 120;
+    }
+  }
+  S.snow.geometry.attributes.position.needsUpdate = true;
+}
+
+// ---------------- Main loop ----------------
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(S.clock.getDelta(), 0.05);
+  S.elapsed += dt;
+  S.frames = (S.frames || 0) + 1;
+  if (S.elf) {
+    updateElf(dt);
+    updateCamera(dt);
+  }
+  if (S.started) {
+    updateThaw(dt);
+    updateTimer(dt);
+    updateMusic();
+  }
+  if (S.snow) updateSnow(dt);
+  if (S.sparkles) updateSparkles(dt);
+  updateFireworks(dt);
+  if (S.toastAt && S.elapsed > S.toastAt) { toastEl.style.opacity = '0'; S.toastAt = 0; }
+  // beacon pulse
+  beaconMat.opacity = 0.13 + Math.sin(S.elapsed * 2.4) * 0.05;
+  renderer.render(scene, camera);
+}
+
+// ---------------- Boot ----------------
+async function boot() {
+  buildSnow();
+  buildSparkles();
+  await Promise.all([
+    loadModel('elf', './elf.glb'),
+    loadModel('tree', './tree.glb'),
+    loadModel('bakery', './bakery.glb'),
+    loadModel('toyshop', './toyshop.glb'),
+    loadModel('gingerbread', './gingerbread.glb'),
+  ]);
+  buildCity();
+  buildElf();
+  S.targets.forEach(applyThawVisual);
+  updateHUD();
+  // opening camera framing
+  camera.position.set(S.elfPos.x, 5.5, S.elfPos.z + 10);
+  camera.lookAt(0, 3, 0);
+  animate();
+}
+boot().catch((err) => {
+  loadText.textContent = 'Loading failed: ' + err.message + ' — please refresh.';
+  console.error(err);
+});
+
+startBtn.addEventListener('click', () => {
+  document.getElementById('loadingScreen').style.display = 'none';
+  hud.style.display = 'block';
+  if (isTouch) { joyBase.style.display = 'block'; thawBtn.style.display = 'block'; }
+  initAudio();
+  if (S.audio.ctx.state === 'suspended') S.audio.ctx.resume();
+  S.started = true;
+  S.clock.getDelta();
+  toast('❄️ Thaw the city before sunrise! ❄️');
+});
+
+// Debug / test hook
+window.__thaw = {
+  state: S,
+  elfPos: () => ({ x: S.elfPos.x, z: S.elfPos.z, yaw: S.elfYaw }),
+  camYaw: () => S.camYaw,
+  setCamYaw: (y) => { S.camYaw = y; },
+  teleport: (x, z) => { S.elfPos.set(x, 0, z); },
+  press: (code, down) => {
+    S.keys[code] = down;
+    if (code === 'KeyE') S.thawHeld = down;
+  },
+  info: () => ({
+    started: S.started, over: S.over, won: S.won, frames: S.frames || 0,
+    keys: { ...S.keys }, speedNow: S.elfSpeedNow, elapsed: S.elapsed,
+    thawed: S.thawed, total: S.totalTargets, timeLeft: S.timeLeft,
+    targets: S.targets.map((t) => ({ x: t.pos.x, z: t.pos.z, street: t.street, progress: t.progress, done: t.done })),
+  }),
+};
+</script>
+</body>
+</html>
