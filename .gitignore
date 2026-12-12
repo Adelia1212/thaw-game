@@ -1,0 +1,11 @@
+# Rahasia — jangan pernah upload
+*keypair*
+*.key
+*.pem
+.env
+.env.*
+credentials
+*credentials*
+store.json
+*wallet*
+*private*
