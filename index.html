@@ -3,39 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>THAW — Save Christmas Morning</title>
+<title>THAW — The Aurora Crown</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#0b1526; font-family:'Segoe UI',system-ui,sans-serif; color:#fff; }
   #gameCanvas { position:fixed; inset:0; display:block; touch-action:none; }
 
-  /* ---------- Loading / title ---------- */
-  #loadingScreen {
-    position:fixed; inset:0; z-index:40; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; text-align:center; padding:20px;
-    background:radial-gradient(ellipse at 50% 120%, #274b73 0%, #12263f 45%, #0b1526 100%);
+  #loadingScreen{
+    position:fixed;inset:0;z-index:40;isolation:isolate;overflow:auto;
+    display:flex;align-items:center;min-height:100%;background:#071331;
+    --gold:#ffdfa0;--size:min(32vw,62vh,480px);
+    color:#fff6dc;font-family:"Segoe UI",Arial,sans-serif;
+    transition:opacity .52s ease;
   }
-  #loadingScreen .snowEmoji { font-size:44px; margin-bottom:6px; }
-  #loadingScreen h1 {
-    font-size:min(17vw,104px); letter-spacing:14px; font-weight:900; line-height:1;
-    background:linear-gradient(180deg,#ffffff 20%,#bfe3ff 55%,#ffd98a 100%);
-    -webkit-background-clip:text; background-clip:text; color:transparent;
-    text-shadow:0 0 42px rgba(140,200,255,.25);
+  #loadingScreen::before,#loadingScreen::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:-3;
+    background:url("./aurora.webp") 61% 50%/cover no-repeat;
   }
-  #loadingScreen h2 { font-size:min(5vw,24px); letter-spacing:4px; font-weight:600; color:#ffd98a; margin:8px 0 18px; }
-  #loadingScreen p.story { max-width:560px; font-size:15px; line-height:1.55; color:#cfe6ff; margin-bottom:22px; }
-  #loadBarWrap { width:min(78vw,420px); height:16px; border-radius:9px; background:rgba(255,255,255,.14); overflow:hidden; border:1px solid rgba(255,255,255,.25); }
-  #loadBar { height:100%; width:0%; border-radius:9px; background:linear-gradient(90deg,#7fd4ff,#ffd98a); transition:width .2s; }
-  #loadText { margin-top:10px; font-size:13px; color:#9fc6ee; letter-spacing:1px; min-height:18px; }
-  #startBtn {
-    display:none; margin-top:14px; padding:16px 58px; font-size:22px; font-weight:800; letter-spacing:3px;
-    color:#3a2403; background:linear-gradient(180deg,#ffe6a8,#ffb84d); border:none; border-radius:40px;
-    cursor:pointer; box-shadow:0 6px 28px rgba(255,184,77,.45);
+  #loadingScreen::after{
+    z-index:-2;background:linear-gradient(90deg,#030a21ab,#030b24b8 22%,#050e2d80 35%,transparent 54%),
+    linear-gradient(0deg,#0206198c,transparent 17%);
   }
-  #startBtn:active { transform:scale(.97); }
-  #controlsHint { margin-top:20px; font-size:13px; line-height:1.7; color:#8fb8dd; }
-  #controlsHint b { color:#e8f4ff; }
-
+  #loadingScreen.depart{opacity:0;pointer-events:none}
+  #flakes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+  #flakes i{position:absolute;top:-10%;width:var(--sz);height:var(--sz);background:#ecfbff;border-radius:50%;
+    animation:fall linear infinite;box-shadow:0 0 6px #b6eaff;opacity:var(--alpha)}
+  @keyframes fall{to{transform:translate3d(-8vw,115vh,0)}}
+  .titlePanel{width:var(--size);margin:auto 0 auto 7.2vw;padding:22px 0;text-align:center}
+  .mark{display:flex;align-items:center;gap:4%;justify-content:center;color:var(--gold);filter:drop-shadow(0 0 8px #ffa84280)}
+  .mark::before,.mark::after{content:"";width:26%;height:1px;background:linear-gradient(90deg,transparent,#efc175)}
+  .mark::after{transform:scaleX(-1)}
+  .mark svg{width:15%;overflow:visible}
+  #loadingScreen h1{margin:0;line-height:1}
+  #loadingScreen h1 svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 0 #507084) drop-shadow(0 0 18px #4de9ff33)}
+  #loadingScreen h2{color:var(--gold);font-size:calc(var(--size)*.048);letter-spacing:.25em;font-weight:600;text-indent:.25em;white-space:nowrap}
+  .options{margin:calc(var(--size)*.11) auto 0;width:94%;display:grid;gap:clamp(9px,1.6vh,16px)}
+  #loadingScreen button,#guide button{cursor:pointer;font:inherit;color:inherit}
+  #loadingScreen button:focus-visible,#guide button:focus-visible{outline:3px solid #99faff;outline-offset:5px}
+  .mode{position:relative;display:flex;gap:5%;align-items:center;width:100%;text-align:left;padding:0 5%;border-radius:12px;
+    height:clamp(64px,calc(var(--size)*.19),92px);border:1px solid #a5cef3b0;background:linear-gradient(130deg,#203e65e8,#0a1634e8);
+    box-shadow:inset 0 0 0 4px #08163099,0 6px 25px #03082055;transition:transform .23s,filter .23s}
+  #loadingScreen .primary{color:#391e0a;background:linear-gradient(115deg,#efb85d,#ffeabe 37%,#ffd788 67%,#efb65a);
+    border:1px solid #fff2b9;box-shadow:inset 0 0 0 3px #ffdc944f,inset 0 0 0 4px #a7692d80,0 0 30px #ffad4826}
+  .mode svg{width:10%;max-width:40px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+  .mode span{display:grid;gap:4px}
+  .mode strong{font-size:clamp(17px,calc(var(--size)*.05),25px);font-family:Georgia,"Times New Roman",serif}
+  .mode small{font-size:clamp(11px,calc(var(--size)*.03),15px);opacity:.87;letter-spacing:.02em}
+  .mode:after{content:"";height:9px;width:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-left:auto;margin-right:3%}
+  .mode:hover{filter:brightness(1.14);transform:translateY(-3px)}
+  .mode:active{transform:scale(.985)}
+  #loadingScreen:not(.ready) .options,.ready #progress{display:none}
+  #progress{width:90%;margin:calc(var(--size)*.14) auto 0}
+  .loadingLine{display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.04em;margin-bottom:14px}
+  #percent{color:var(--gold);font-variant-numeric:tabular-nums}
+  #loadBarWrap{border-radius:16px;height:6px;background:#6da5da45;box-shadow:0 0 0 1px #a7c9ee50}
+  #loadBar{background:linear-gradient(90deg,#56bfda,#9bfced,#ffdf8d);height:100%;width:0;border-radius:inherit;position:relative;box-shadow:0 0 16px #5bffe2a6}
+  #loadBar:after{content:"✦";position:absolute;right:-9px;top:50%;transform:translateY(-50%);font-size:22px;color:#fff6bc;text-shadow:0 0 12px #ffbd50}
+  #guideOpen{display:inline-flex;align-items:center;gap:9px;background:transparent;border:0;padding:10px;margin-top:clamp(9px,2vh,24px);text-shadow:0 2px 8px #000}
+  #guideOpen span{font-size:14px;letter-spacing:.04em}
+  #guideOpen:hover{color:#ffdc85}
+  #guide{margin:auto;width:min(415px,90vw);padding:26px;color:#eff8ff;background:#0e1c37;border:1px solid #d8ba7f;border-radius:17px;box-shadow:0 20px 80px #0009}
+  #guide::backdrop{background:#020718b8;backdrop-filter:blur(6px)}
+  #guide h3{font: bold 28px Georgia;color:#ffe1a3;margin-bottom:14px}
+  #guide p{line-height:1.55;font-size:14px;margin:12px 0}
+  #guide dl{font-size:14px;display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0;border-block:1px solid #d2efff30;padding-block:14px}
+  #guide dt{color:#ffdf9c;font-weight:600}
+  #guide button{padding:10px 18px;display:block;background:#28456a;border:1px solid #acf9;border-radius:7px;width:100%}
+  @media(min-aspect-ratio:22/10){#loadingScreen::before{background-size:100% 100%}}
+  @media(max-aspect-ratio:3/2){#loadingScreen{--size:min(40vw,60vh,440px)}.titlePanel{margin-left:4vw}
+    #loadingScreen::before{background-position:70% center}
+    #loadingScreen::after{background:linear-gradient(90deg,#02091fc9 0%,#020b27bb 33%,transparent 63%)}}
+  @media(max-aspect-ratio:1/1){
+    #loadingScreen{--size:min(82vw,420px,53vh);align-items:flex-end}
+    #loadingScreen::before{background-size:auto 65%;background-position:80% top}
+    #loadingScreen::after{background:linear-gradient(0deg,#030b21 12%,#071330 36%,#061330db 45%,transparent 62%)}
+    .titlePanel{margin:auto auto 0;padding:14px 0 max(2.5vh,env(safe-area-inset-bottom))}
+    .options{margin-top:2.5vh}
+    .mode{height:clamp(56px,8vh,82px)}
+    #guideOpen{margin-top:8px}
+  }
+  @media(max-height:510px) and (orientation:landscape){
+    #loadingScreen{--size:min(42vw,73vh)}
+    .titlePanel{padding:10px 0;margin-left:5vw}
+    .mark svg{width:11%}
+    .options{margin-top:4vh;gap:7px;width:100%}
+    .mode{height:clamp(44px,14vh,60px);border-radius:8px}
+    .mode strong{font-size:clamp(14px,4vh,18px)}
+    .mode small{font-size:10px}
+    .mode span{gap:0}
+    #guideOpen{margin-top:4px;padding:5px}
+  }
+  @media(prefers-reduced-motion:reduce){#flakes{display:none}#loadingScreen,.mode{transition:none}}
   /* ---------- HUD ---------- */
   #hud { position:fixed; inset:0; z-index:20; pointer-events:none; display:none; }
   #topBar {
@@ -98,18 +156,13 @@
     background:linear-gradient(180deg,#ffe6a8,#ffb84d); border:none; border-radius:40px; cursor:pointer;
     box-shadow:0 6px 28px rgba(255,184,77,.45);
   }
-#loadingScreen.ready {background:linear-gradient(90deg,#071526f5,#071526b0 38%,transparent 78%);align-items:flex-start;padding:7vw;text-align:left}
-  .ready #loadBarWrap,.ready #loadText,.ready .snowEmoji{display:none}
-  #loadingScreen p.story,#controlsHint{max-width:395px;color:#e2eef9}
-  #explore,#use,#view{pointer-events:auto;background:#ffda8c;color:#24190d;font:700 15px system-ui;border:0;padding:14px 24px;border-radius:30px;cursor:pointer}
-  #startBtn{background:#0e203ea8;color:white;border:1px solid #ffffff70;box-shadow:none;padding:12px 20px;font-size:14px;letter-spacing:1px}
+  #use,#view{pointer-events:auto;background:#ffda8c;color:#24190d;font:700 15px system-ui;border:0;padding:14px 24px;border-radius:30px;cursor:pointer}
   #view{position:absolute;top:10px;left:12px;padding:12px;background:#12243cdb;color:white}
   #use{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 4px 24px #140f0c66}
   #fade{position:fixed;inset:0;background:#0b1626;opacity:0;pointer-events:none;z-index:34;transition:opacity .15s}
   #location{font-size:14px;color:#ffe6b2}
   #streetToast{font-size:clamp(14px,4vw,28px)}
-  @media(max-width:650px){#topBar{gap:6px;padding:10px;letter-spacing:0}#hudBarWrap{width:12vw}#location,#targetCount{font-size:12px}#use{bottom:32%;font-size:13px}#loadingScreen.ready{background:#0715269c}}
-  @media(max-height:510px){#loadingScreen.ready{padding:12px 5vw}#loadingScreen h1{font-size:42px}#loadingScreen h2{font-size:14px;margin:5px}#controlsHint{margin-top:5px;font-size:11px}#loadingScreen p.story{margin:6px 0;font-size:12px}}
+  @media(max-width:650px){#topBar{gap:6px;padding:10px;letter-spacing:0}#hudBarWrap{width:12vw}#location,#targetCount{font-size:12px}#use{bottom:32%;font-size:13px}}
   #dialogue{position:absolute;left:22px;bottom:22px;display:flex;align-items:end;gap:12px}
   #dialogue[hidden]{display:none}
   #portrait{width:clamp(110px,16vw,192px);aspect-ratio:1;outline:2px solid #ffd88b;border-radius:3px}
@@ -135,21 +188,63 @@
 <body>
 <canvas id="gameCanvas"></canvas>
 
-<div id="loadingScreen">
-  <div class="snowEmoji">❄️🎄❄️</div>
-  <h1>THAW</h1>
-  <h2>THE AURORA CROWN</h2>
-  <p class="story">Join Elf on a moonlit treasure hunt. Unwrap 32 presents behind glowing doors and eight under the tree to find the Aurora Crown.</p>
-  <div id="loadBarWrap"><div id="loadBar"></div></div>
-  <div id="loadText">Loading… 0%</div>
-  <button hidden id="explore">Christmas treasure hunt →</button>
-  <button id="startBtn">Thaw the town · 10:00</button>
-  <div id="controlsHint">
-    WASD or joystick to move · Shift to run · Drag to look<br>
-    E to open · V to switch view · Scroll to zoom · P to hide HUD<br>
-    In Thaw mode, hold E or THAW to melt the ice.
-  </div>
-</div>
+<main id="loadingScreen">
+  <div id="flakes" aria-hidden="true"></div>
+  <section class="titlePanel">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 80 51" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M12 15L20 40Q40 36 60 40L68 15 52 28 40 9 28 28Z" fill="#f7b34640"/>
+        <path d="M21 45Q40 41 59 45M34 30L40 22 46 30 40 35Z"/>
+        <path d="M40 -4L42 2 48 4 42 6 40 12 38 6 32 4 38 2Z" fill="currentColor" stroke="none"/>
+        <circle cx="11" cy="13" r="2.2" fill="currentColor"/><circle cx="69" cy="13" r="2.2" fill="currentColor"/>
+      </svg>
+    </div>
+    <h1 aria-label="THAW">
+      <svg viewBox="0 0 500 132" aria-hidden="true">
+        <defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff9df"/><stop offset=".47" stop-color="#ffffff"/><stop offset=".84" stop-color="#b9dff5"/><stop offset="1" stop-color="#f8ecba"/></linearGradient></defs>
+        <text x="248" y="108" text-anchor="middle" textLength="486" lengthAdjust="spacingAndGlyphs" font-family="Georgia,Times New Roman,serif" font-weight="bold" font-size="146" fill="url(#silver)" stroke="#f2fcff" stroke-width=".7">THAW</text>
+      </svg>
+    </h1>
+    <h2>THE AURORA CROWN</h2>
+    <div id="progress" role="status">
+      <div class="loadingLine"><span id="loadText">Loading Aurora Valley…</span><span id="percent">0%</span></div>
+      <div id="loadBarWrap"><div id="loadBar"></div></div>
+    </div>
+    <div class="options">
+      <button id="explore" class="mode primary">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 12h26v6H3zM5 18v11h22V18M14 12v17m4-17v17M16 12C1 14 5 0 11 5q3 2 5 7Zm0 0C31 14 27 0 21 5q-3 2-5 7Z"/></svg>
+        <span><strong>Treasure Hunt</strong><small>40 presents · No time limit</small></span>
+      </button>
+      <button id="startBtn" class="mode">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path id="arm" d="M16 2v28M12 5l4 4 4-4M12 27l4-4 4 4"/><use href="#arm" transform="rotate(60 16 16)"/><use href="#arm" transform="rotate(120 16 16)"/></svg>
+        <span><strong>Thaw the Town</strong><small>Beat the sunrise · 10 minutes</small></span>
+      </button>
+    </div>
+    <button id="guideOpen" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.3 2.7c-1 .5-1.3 1-1.3 2.5M12 16v2"/></svg>
+      <span>How to play</span>
+    </button>
+  </section>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h3 id="guideTitle">How to play</h3>
+  <p><b>Treasure Hunt</b> · Join Elf on a moonlit treasure hunt. Find 32 gifts behind glowing doors and eight under the tree to earn the Aurora Crown. Green lights mark rooms you’ve cleared.</p>
+  <p><b>Thaw the Town</b> · Stand near each frozen building and hold E or THAW. Light up all four streets before sunrise.</p>
+  <dl><dt>WASD / arrows</dt><dd>Move</dd><dt>Shift</dt><dd>Run</dd><dt>Drag / scroll</dt><dd>Look / zoom</dd><dt>E</dt><dd>Open door or gift</dd><dt>V</dt><dd>Switch camera</dd><dt>P</dt><dd>Hide or show HUD</dd></dl>
+  <p>On a touchscreen, move with the joystick, drag on the right to look around and tap the action button.</p>
+  <form method="dialog"><button autofocus>Back to menu</button></form>
+</dialog>
+<script>
+  const guideBox=document.getElementById('guide');
+  document.getElementById('guideOpen').onclick=()=>guideBox.showModal();
+  const snowLayer=document.getElementById('flakes');
+  for(let i=0;i<86;i++){
+    const flake=document.createElement('i');
+    const seconds=7+Math.random()*15;
+    flake.style.cssText='left:'+Math.random()*109+'%;--sz:'+(1+Math.random()*3)+'px;--alpha:'+(Math.random()*.68+.17)+';animation-duration:'+seconds+'s;animation-delay:-'+seconds*Math.random()+'s';
+    snowLayer.append(flake);
+  }
+</script>
 
 <div id="fade"></div>
 <div id="hud">
@@ -182,7 +277,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 
 /* ================================================================
-   THAW — Save Christmas Morning
+   THAW — The Aurora Crown
    Wish #9 "Thaw the frozen city" (Madse) — #SomeonesSanta
    Meshy models: elf (rigged+animated), giant tree, bakery.
    Everything else procedural. PC + mobile, same movement code.
@@ -488,24 +583,21 @@ const loadBar = document.getElementById('loadBar');
 const loadText = document.getElementById('loadText');
 const startBtn = document.getElementById('startBtn');
 const manager = new THREE.LoadingManager();
-manager.onProgress = (url, done, total) => {
-  const pct = Math.round((done / total) * 100);
-  loadBar.style.width = pct + '%';
-  loadText.textContent = 'Loading the frozen city… ' + pct + '%';
-};
-manager.onLoad = () => {
-  loadBar.style.width = '100%';
-  loadText.textContent = 'The city is frozen. Your lantern is ready.';
-  if(!S.elf) return;
-  document.querySelector('#loadingScreen').classList.add('ready');
-  document.querySelector('#explore').hidden=false;
-  startBtn.style.display = 'block';
-};
+const menu=document.querySelector('#loadingScreen');
+const percentage=document.getElementById('percent');
+let loadedModels=0;
+function loading(value,label){
+  loadBar.style.width=value+'%';
+  percentage.textContent=value+'%';
+  loadText.textContent=label;
+}
 const gltfLoader = new GLTFLoader(manager);
 const MODELS = {};
 function loadModel(key, path) {
   return new Promise((resolve, reject) => {
-    gltfLoader.load(path, (g) => { MODELS[key] = g; resolve(g); }, undefined, reject);
+    gltfLoader.load(path, (g) => { MODELS[key] = g;
+      loading(++loadedModels*18,loadedModels===5?'Lighting the village…':'Loading Aurora Valley…');
+      resolve(g); }, undefined, reject);
   });
 }
 
@@ -1441,17 +1533,19 @@ async function boot() {
   S.camPitch=.09;
   S.camYaw=.46;
   S.targets.forEach(t=>t.beacon.visible=false);
-  manager.onLoad();
-  animate();
+  loading(100,'Ready to explore');
+  menu.classList.add('ready');
 }
 boot().catch((err) => {
-  loadText.textContent = 'Loading failed: ' + err.message + ' — please refresh.';
+  loadText.textContent = 'Could not load the village. Refresh to try again.';
+  percentage.textContent='';
   console.error(err);
 });
 
 document.querySelector('#explore').onclick=()=>start(true);
 startBtn.onclick=()=>start(false);
 function start(explore){
+  if(S.started||!menu.classList.contains("ready"))return;
   S.explore=explore;
   S.targets.forEach(t=>t.beacon.visible=!explore);
   S.camPitch=.2;
@@ -1474,7 +1568,9 @@ function start(explore){
     hemi.intensity=1.74;
     moon.intensity=1.92;
   }
-  document.getElementById('loadingScreen').style.display = 'none';
+  menu.inert=true;
+  menu.classList.add('depart');
+  setTimeout(()=>{ menu.hidden=true; menu.style.display='none'; },550);
   hud.style.display = 'block';
   if (isTouch) { joyBase.style.display = 'block'; if(!explore) thawBtn.style.display = 'block'; }
   initAudio();
@@ -1483,6 +1579,7 @@ function start(explore){
   S.clock.getDelta();
   story.say(explore?0:2);
   toast(explore?'Follow the golden door lights':'Hold E near a frozen house');
+  animate();
 }
 window.addEventListener('blur',()=>{
   S.keys={}; S.thawHeld=dragging=S.joy.active=false;
