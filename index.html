@@ -98,8 +98,39 @@
     background:linear-gradient(180deg,#ffe6a8,#ffb84d); border:none; border-radius:40px; cursor:pointer;
     box-shadow:0 6px 28px rgba(255,184,77,.45);
   }
+#loadingScreen.ready {background:linear-gradient(90deg,#071526f5,#071526b0 38%,transparent 78%);align-items:flex-start;padding:7vw;text-align:left}
+  .ready #loadBarWrap,.ready #loadText,.ready .snowEmoji{display:none}
+  #loadingScreen p.story,#controlsHint{max-width:395px;color:#e2eef9}
+  #explore,#use,#view{pointer-events:auto;background:#ffda8c;color:#24190d;font:700 15px system-ui;border:0;padding:14px 24px;border-radius:30px;cursor:pointer}
+  #startBtn{background:#0e203ea8;color:white;border:1px solid #ffffff70;box-shadow:none;padding:12px 20px;font-size:14px;letter-spacing:1px}
+  #view{position:absolute;top:10px;left:12px;padding:12px;background:#12243cdb;color:white}
+  #use{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 4px 24px #140f0c66}
+  #fade{position:fixed;inset:0;background:#0b1626;opacity:0;pointer-events:none;z-index:34;transition:opacity .15s}
+  #location{font-size:14px;color:#ffe6b2}
+  #streetToast{font-size:clamp(14px,4vw,28px)}
+  @media(max-width:650px){#topBar{gap:6px;padding:10px;letter-spacing:0}#hudBarWrap{width:12vw}#location,#targetCount{font-size:12px}#use{bottom:32%;font-size:13px}#loadingScreen.ready{background:#0715269c}}
+  @media(max-height:510px){#loadingScreen.ready{padding:12px 5vw}#loadingScreen h1{font-size:42px}#loadingScreen h2{font-size:14px;margin:5px}#controlsHint{margin-top:5px;font-size:11px}#loadingScreen p.story{margin:6px 0;font-size:12px}}
+  #dialogue{position:absolute;left:22px;bottom:22px;display:flex;align-items:end;gap:12px}
+  #dialogue[hidden]{display:none}
+  #portrait{width:clamp(110px,16vw,192px);aspect-ratio:1;outline:2px solid #ffd88b;border-radius:3px}
+  #speech{background:#081828ed;border-left:3px solid #ffcd71;padding:12px 16px;max-width:min(52vw,430px);font-size:16px;line-height:1.45;border-radius:0 14px 14px 0}
+  #speech b{font-size:12px;letter-spacing:2px;color:#ffcf77;display:block;margin-bottom:3px}
+  #use,#prompt{bottom:32%}
+  @media(min-width:701px) and (pointer:fine){#use{left:auto;right:22px;transform:none;bottom:22px}#speech{max-width:min(39vw,410px)}}
+  #streetToast{top:14%;font-size:clamp(13px,3vw,23px)}
+  #location{font-size:12px}
+  @media (max-width:700px),(pointer:coarse),(max-height:460px){
+    #dialogue{top:66px;left:10px;bottom:auto;align-items:start;gap:6px}
+    #portrait{width:clamp(72px,19vw,108px)}
+    #speech{max-width:62vw;font-size:13px;padding:7px 10px}
+    #streetToast{top:42%}
+    #use,#prompt{bottom:31%;padding:10px;font-size:13px}
+    #topBar{max-width:calc(100vw - 116px);padding:7px;gap:6px}
+    #location{overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+    #timer{min-width:auto;font-size:14px}
+  }
 </style>
-<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./"}}</script>
+<script type="importmap">{"imports":{"elf-voice":"./voice.js","three":"./three.module.js","three/addons/":"./"}}</script>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
@@ -107,23 +138,28 @@
 <div id="loadingScreen">
   <div class="snowEmoji">❄️🎄❄️</div>
   <h1>THAW</h1>
-  <h2>SAVE CHRISTMAS MORNING</h2>
-  <p class="story">The whole city froze solid overnight. You are the little elf with the magic warmth lantern.
-  Thaw every street before sunrise and light the giant Christmas tree!</p>
+  <h2>THE AURORA CROWN</h2>
+  <p class="story">Join Elf on a moonlit treasure hunt. Unwrap 32 presents behind glowing doors and eight under the tree to find the Aurora Crown.</p>
   <div id="loadBarWrap"><div id="loadBar"></div></div>
   <div id="loadText">Loading… 0%</div>
-  <button id="startBtn">▶ START</button>
+  <button hidden id="explore">Christmas treasure hunt →</button>
+  <button id="startBtn">Thaw the town · 10:00</button>
   <div id="controlsHint">
-    <b>PC:</b> WASD / Arrows move · Drag mouse camera · Hold <b>E</b> or mouse to thaw · Shift run<br>
-    <b>Phone:</b> Left joystick move · Drag right side camera · Hold <b>THAW</b> button
+    WASD or joystick to move · Shift to run · Drag to look<br>
+    E to open · V to switch view · Scroll to zoom · P to hide HUD<br>
+    In Thaw mode, hold E or THAW to melt the ice.
   </div>
 </div>
 
+<div id="fade"></div>
 <div id="hud">
+  <div id="dialogue" hidden><div id="portrait"></div><div id="speech"><b>PIP · VALLEY ELF</b><span id="words" aria-live="polite"></span></div></div>
+  <button id="view" aria-label="Switch view">1P</button>
+  <button id="use" hidden></button>
   <div id="topBar">
-    <span id="thawPct">0%</span>
+    <span id="location" hidden></span><span id="thawPct">0%</span>
     <div id="hudBarWrap"><div id="hudBar"></div></div>
-    <span id="timer">4:00</span>
+    <span id="timer">10:00</span>
     <span id="targetCount">🧊 0</span>
   </div>
   <button id="muteBtn">🔊</button>
@@ -140,6 +176,8 @@
 </div>
 
 <script type="module">
+import {actor,storyteller} from './performance.js';
+import {christmasGift,treasures,crown,interior,frontage,winterSky,paving} from './village.js';
 import * as THREE from 'three';
 import { GLTFLoader } from './GLTFLoader.js';
 
@@ -157,10 +195,10 @@ const CFG = {
   walkSpeed: 4.6,
   runSpeed: 7.6,
   thawRange: 6.0,
-  thawSeconds: 2.1,
-  timeLimit: 240,
-  camDist: 9.5,
-  camMinPitch: 0.12,
+  thawSeconds: 1.2,
+  timeLimit: 600,
+
+  camMinPitch: -0.78,
   camMaxPitch: 1.15,
 };
 const STREET_NAMES = ['Bakery Lane', 'Toy Street', 'Candy Row', 'Reindeer Road'];
@@ -172,7 +210,7 @@ const S = {
   keys: {}, joy: { x: 0, y: 0, active: false, id: null },
   thawHeld: false, camYaw: 0, camPitch: 0.42,
   elfPos: new THREE.Vector3(0, 0, 13), elfYaw: Math.PI, elfSpeedNow: 0,
-  targets: [], colliders: [], streetsDone: [false, false, false, false],
+  blocks: [], targets: [], colliders: [], streetsDone: [false, false, false, false],
   audio: null, musicTimer: null, noteIdx: 0, crackleAt: 0,
   fireworks: [], sparkles: null, snow: null, lanternLight: null,
   treeGroup: null, treeGlow: null, mixer: null, actions: {}, curAction: '',
@@ -199,6 +237,8 @@ scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xcfe4ff, 1.15);
 moon.position.set(-30, 46, -22);
 moon.castShadow = true;
+moon.shadow.autoUpdate=false;
+moon.shadow.needsUpdate=true;
 moon.shadow.mapSize.set(1024, 1024);
 moon.shadow.camera.left = -34; moon.shadow.camera.right = 34;
 moon.shadow.camera.top = 34; moon.shadow.camera.bottom = -34;
@@ -220,7 +260,7 @@ const MAT = {
   snowGround: new THREE.MeshStandardMaterial({ color: 0xdfeaf6, roughness: 0.95 }),
   plaza: new THREE.MeshStandardMaterial({ color: 0xc9d9ea, roughness: 0.9 }),
   streetIce: new THREE.MeshStandardMaterial({ color: 0x9fd0ee, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92 }),
-  streetWarm: new THREE.MeshStandardMaterial({ color: 0x8a7a68, roughness: 0.95 }),
+  streetWarm: new THREE.MeshStandardMaterial({ map:paving(), roughness:.63 }),
   wood: new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.9 }),
   woodDark: new THREE.MeshStandardMaterial({ color: 0x553a22, roughness: 0.9 }),
   snowWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }),
@@ -393,17 +433,6 @@ function makeLamp() {
   return g;
 }
 
-function makeGift(color, ribbon) {
-  const g = new THREE.Group();
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55 });
-  const r = new THREE.MeshStandardMaterial({ color: ribbon, roughness: 0.5 });
-  g.add(box(0.72, 0.55, 0.72, m, 0, 0.28, 0));
-  g.add(box(0.78, 0.14, 0.78, m, 0, 0.6, 0));
-  g.add(box(0.16, 0.7, 0.8, r, 0, 0.35, 0));
-  g.add(box(0.8, 0.7, 0.16, r, 0, 0.35, 0));
-  return g;
-}
-
 // Procedural storybook house (building variant, thaw target)
 function makeHouse(wallColor, roofColor) {
   const g = new THREE.Group();
@@ -467,6 +496,9 @@ manager.onProgress = (url, done, total) => {
 manager.onLoad = () => {
   loadBar.style.width = '100%';
   loadText.textContent = 'The city is frozen. Your lantern is ready.';
+  if(!S.elf) return;
+  document.querySelector('#loadingScreen').classList.add('ready');
+  document.querySelector('#explore').hidden=false;
   startBtn.style.display = 'block';
 };
 const gltfLoader = new GLTFLoader(manager);
@@ -505,7 +537,7 @@ const beaconMat = new THREE.MeshBasicMaterial({
   color: 0x9fdcff, transparent: true, opacity: 0.16,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
 });
-function registerTarget(group, mats, street, radius, glowMats = []) {
+function registerTarget(group, mats, street, glowMats = []) {
   const pos = new THREE.Vector3();
   group.getWorldPosition(pos);
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.4, 26, 14, 1, true), beaconMat);
@@ -518,7 +550,7 @@ function registerTarget(group, mats, street, radius, glowMats = []) {
   };
   for (const m of mats) m.color.copy(t.baseColors[mats.indexOf(m)]).multiply(ICE_TINT);
   S.targets.push(t);
-  S.colliders.push({ x: pos.x, z: pos.z, r: radius });
+
   return t;
 }
 function applyThawVisual(t) {
@@ -557,13 +589,14 @@ function buildCity() {
   S.treeGlow.position.set(0, 8, 0);
   scene.add(S.treeGlow);
   // gifts around tree
-  const giftCols = [[0xc22e2e, 0xffd98a], [0x2e7a44, 0xc22e2e], [0x3a5a8a, 0xffffff], [0x8a3a7a, 0xffd98a]];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.4;
-    const gift = makeGift(giftCols[i % 4][0], giftCols[i % 4][1]);
-    gift.position.set(Math.sin(a) * 4.6, 0, Math.cos(a) * 4.6);
-    gift.rotation.y = a;
-    scene.add(gift);
+  for(let i=0;i<8;i++){
+    const angle=i*Math.PI/4+.4;
+    const gift=christmasGift(i%4);
+    gift.group.position.set(Math.sin(angle)*5.65,.045,Math.cos(angle)*5.65);
+    gift.group.rotation.y=angle;
+    scene.add(gift.group);
+    gifts.push(gift);
+    S.blocks.push({x:gift.group.position.x,z:gift.group.position.z,hx:.48,hz:.48,top:.93});
   }
 
   // Streets: buildings both sides
@@ -579,7 +612,7 @@ function buildCity() {
         const faceYaw = Math.atan2(-side.x * sd, -side.z * sd);
         // rotate 4 building kinds: bakery / house / toy shop / gingerbread
         const kind = (i * 2 + (sd > 0 ? 1 : 0) + s) % 4;
-        let wrap, mats, glowMats = [], radius = 3.6;
+        let wrap, mats, glowMats = [];
         if (kind === 0 || kind === 2) {
           const src = kind === 0 ? MODELS.bakery : MODELS.toyshop;
           const c = cloneTintable(src.scene);
@@ -588,14 +621,14 @@ function buildCity() {
             const tint = new THREE.Color(BAKERY_TINTS[(i + s) % 4]);
             c.mats.forEach((m) => m.color.multiply(tint));
           }
-          fitToHeight(wrap, 8.6);
+          fitToHeight(wrap, 7.6);
           mats = c.mats;
         } else if (kind === 3) {
           const c = cloneTintable(MODELS.gingerbread.scene);
           wrap = new THREE.Group(); wrap.add(c.group);
-          fitToHeight(wrap, 5.4); // wide villa, keep footprint sane
+          fitToHeight(wrap, 3.85); // wide villa, keep footprint sane
           mats = c.mats;
-          radius = 4.3;
+
         } else {
           const style = HOUSE_STYLES[(i + s + (sd > 0 ? 2 : 0)) % 4];
           wrap = makeHouse(style[0], style[1]);
@@ -605,7 +638,11 @@ function buildCity() {
         wrap.position.x = px; wrap.position.z = pz;
         wrap.rotation.y = faceYaw;
         scene.add(wrap);
-        registerTarget(wrap, mats, s, radius, glowMats);
+        const target=registerTarget(wrap,mats,s,glowMats);
+        const size=new THREE.Box3().setFromObject(wrap).getSize(new THREE.Vector3());
+        const depth=kind===1?2.83:(s%2?size.z:size.x)/2;
+        S.blocks.push({x:px,z:pz,hx:s%2?size.x/2:depth+.27,hz:s%2?depth+.27:size.z/2,top:size.y});
+        doors.push(frontage(scene,target,kind,doors.length,faceYaw,depth));
       }
     });
 
@@ -638,26 +675,37 @@ function buildCity() {
     (S.plazaLamps = S.plazaLamps || []).push(lamp);
   }
   S.totalTargets = S.targets.length;
+  for(const c of S.colliders) S.blocks.push({x:c.x,z:c.z,hx:c.r,hz:c.r,top:c.r>2?15:4});
 }
 
 // ---------------- Elf + lantern ----------------
 function buildElf() {
   const gltf = MODELS.elf;
   const elf = gltf.scene;
-  elf.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  elf.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
   const wrap = new THREE.Group();
   wrap.add(elf);
-  fitToHeight(wrap, CFG.elfHeight);
+
   wrap.position.copy(S.elfPos);
   scene.add(wrap);
   S.elf = wrap;
+  S.crown=crown();
+  S.crown.visible=false;
+  S.crown.position.y=1.36;
+  wrap.add(S.crown);
 
   S.mixer = new THREE.AnimationMixer(elf);
   for (const clip of gltf.animations) {
     S.actions[clip.name] = S.mixer.clipAction(clip);
   }
   playAction('Idle_11', 0);
+  // Measure the posed skin, not its uninitialized bind-space bounds.
+  S.mixer.update(0);
+  wrap.updateMatrixWorld(true);
+  const pose = new THREE.Box3().setFromObject(wrap,true);
+  wrap.scale.setScalar(CFG.elfHeight/(pose.max.y-pose.min.y));
 
+  performer=actor(S,story);
   // magic warmth lantern — follows right hand world position each frame
   // (bone local scale is unreliable, so lantern lives in scene space)
   S.handBone = elf.getObjectByName('mixamorigRightHand') || elf.getObjectByName('mixamorig:RightHand');
@@ -676,9 +724,14 @@ function buildElf() {
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 6, 14, Math.PI), frameMat);
   handle.position.y = 0.26;
   lantern.add(cage, top, base, core, handle);
-  lantern.scale.setScalar(1.3);
+  lantern.scale.setScalar(.77);
   scene.add(lantern);
+  lantern.traverse(o=>o.castShadow=false);
   S.lantern = lantern;
+  const shade=new THREE.Mesh(new THREE.CircleGeometry(.34,32),new THREE.MeshBasicMaterial({color:0x231426,transparent:true,opacity:.29,depthWrite:false}));
+  shade.rotation.x=-Math.PI/2;
+  shade.position.y=.065;
+  wrap.add(shade);
   S.lanternCore = coreMat;
   const glow = glowSprite('rgba(255,180,90,0.65)', 1.5);
   lantern.add(glow);
@@ -817,6 +870,14 @@ function crackle() {
 // ---------------- Input ----------------
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 window.addEventListener('keydown', (e) => {
+  if(!S.started || S.over) return;
+  if(!e.repeat && e.code==='KeyV') viewMode();
+  if(!e.repeat && e.code==='KeyP') hud.style.display=hud.style.display==='none'?'block':'none';
+  if(S.explore && (e.code==='KeyE'||e.code==='Space')){
+    e.preventDefault();
+    if(!e.repeat) interact();
+    return;
+  }
   S.keys[e.code] = true;
   if (e.code === 'KeyE' || e.code === 'Space') S.thawHeld = true;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
@@ -847,7 +908,7 @@ window.addEventListener('pointerup', (e) => {
   dragging = false; S.thawHeld = false;
 });
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' && S.started) S.thawHeld = true;
+  if (e.pointerType !== 'touch' && S.started && !S.explore) S.thawHeld = true;
 });
 
 // Touch: joystick (left) + camera drag (right side) + THAW button
@@ -926,6 +987,8 @@ function toast(text) {
 }
 document.getElementById('muteBtn').addEventListener('click', (e) => {
   S.muted = !S.muted;
+  S.audio.master.gain.value=S.muted?0:.45;
+  if(S.muted) story.clear();
   e.target.textContent = S.muted ? '🔇' : '🔊';
 });
 
@@ -943,6 +1006,9 @@ function completeTarget(t) {
   t.done = true; t.progress = 1;
   applyThawVisual(t);
   S.thawed++;
+  if(S.thawed===1) story.say(3,true);
+  if(S.thawed===16) story.say(4);
+  if(S.thawed===32) story.say(5);
   chime(false);
   for (let i = 0; i < 46; i++) {
     spawnSparkle(t.pos.x + (Math.random() - 0.5) * 5, 0.6 + Math.random() * 4.6,
@@ -985,6 +1051,7 @@ function winGame() {
     'The giant tree is lit, every street glows warm, and Christmas morning is saved. Great job, little elf!');
 }
 function loseGame() {
+  story.say(6);
   S.over = true; S.won = false;
   showEnd('🌅 THE SUN IS UP…',
     `Christmas morning came and ${S.totalTargets - S.thawed} buildings are still frozen. ` +
@@ -993,7 +1060,7 @@ function loseGame() {
 function showEnd(title, text) {
   document.getElementById('endTitle').textContent = title;
   document.getElementById('endText').textContent = text;
-  setTimeout(() => { document.getElementById('endScreen').style.display = 'flex'; }, S.won ? 2600 : 600);
+  setTimeout(() => { document.getElementById('endScreen').style.display = 'flex'; }, S.won ? 3200 : 4300);
 }
 document.getElementById('againBtn').addEventListener('click', () => location.reload());
 
@@ -1051,9 +1118,9 @@ function updateElf(dt) {
   if (S.joy.active) { ix += S.joy.x; iz -= S.joy.y; }
   const len = Math.hypot(ix, iz);
   const running = S.keys['ShiftLeft'] || S.keys['ShiftRight'] || (S.joy.active && len > 0.92);
-  const speed = running ? CFG.runSpeed : CFG.walkSpeed;
+  const speed = (running ? CFG.runSpeed : CFG.walkSpeed)*(active ? .64 : 1);
 
-  if (len > 0.08 && !S.over) {
+  if (len > 0.08 && S.started && !S.over && !crossing && S.elapsed>=poseUntil) {
     const nx = ix / Math.max(1, len), nz = iz / Math.max(1, len);
     // camera-relative: forward = away from camera on ground plane
     const fwd = _v.set(-Math.sin(S.camYaw), 0, -Math.cos(S.camYaw)).clone();
@@ -1073,50 +1140,186 @@ function updateElf(dt) {
     S.elfSpeedNow = 0;
   }
 
-  // collisions: slide around circles
-  for (const c of S.colliders) {
-    const dx = S.elfPos.x - c.x, dz = S.elfPos.z - c.z;
-    const d = Math.hypot(dx, dz), min = c.r + 0.42;
-    if (d < min && d > 0.0001) {
-      S.elfPos.x = c.x + (dx / d) * min;
-      S.elfPos.z = c.z + (dz / d) * min;
-    }
-  }
-  const rr = Math.hypot(S.elfPos.x, S.elfPos.z);
-  if (rr > CFG.worldRadius) {
-    S.elfPos.x *= CFG.worldRadius / rr;
-    S.elfPos.z *= CFG.worldRadius / rr;
-  }
-
+  resolveWalls();
   S.elf.position.copy(S.elfPos);
   S.elf.rotation.y = S.elfYaw;
   if (S.elfSpeedNow > 5.6) playAction('Running');
   else if (S.elfSpeedNow > 0.3) playAction('Walking');
   else playAction('Idle_11');
+  performer.restore();
   if (S.mixer) S.mixer.update(dt);
 
-  // lantern follows hand, hangs below it with a gentle sway
-  if (S.lantern && S.handBone) {
-    S.handBone.getWorldPosition(_v);
-    const sway = Math.sin(S.elapsed * 2.2) * 0.03;
-    // hang beside the leg: offset to elf's right so it never hides inside the body
-    const rx = Math.cos(S.elfYaw), rz = -Math.sin(S.elfYaw);
-    S.lantern.position.set(_v.x + rx * 0.16 + sway, _v.y - 0.24, _v.z + rz * 0.16);
-    S.lantern.rotation.z = Math.sin(S.elapsed * 2.2) * 0.12;
+  const grip=performer.update();
+  if(S.crown.visible) S.crown.rotation.y=S.elapsed;
+  if (S.lantern) {
+    const sway=Math.sin(S.elapsed*4)*.08;
+    S.lantern.position.copy(grip);
+    S.lantern.position.y-=.77*.34;
+    S.lantern.position.x+=sway*.25;
+    S.lantern.rotation.z=sway;
     S.lanternLight.position.copy(S.lantern.position);
-    const flicker = 13 + Math.sin(S.elapsed * 11) * 1.4 + Math.random() * 0.8;
+    const flicker = 2.1 + Math.sin(S.elapsed * 11) * .19 + Math.random() * .07;
     S.lanternLight.intensity = S.thawHeld && nearestFrozen() ? flicker + 9 : flicker;
   }
 }
+const sky = winterSky(scene);
+const story=storyteller(S),gifts=[], opened=new Set();
+let performer,poseUntil=0;
+const pedestal=new THREE.Vector3(0,0,-3.36);
+function countGifts(){return visited.size+opened.size;}
+function award(gift){
+  const n=countGifts();
+  gift.open();
+  S.giftAt=S.elapsed;
+  const point=gift.group.position;
+  S.elfYaw=Math.atan2(point.x-S.elfPos.x,point.z-S.elfPos.z);
+  if(!first) {
+    S.camYaw=S.elfYaw+Math.PI;
+    S.camPitch=active ? .065 : .28;
+  }
+  poseUntil=S.elapsed+.86;
+  chime(true);
+  if(n===40){
+    S.crown.visible=true;
+    toast('Aurora Crown · 40 / 40');
+    story.say(22);
+    if(active) celebration=true; else launchFireworks();
+  }else{
+    const message=visited.size===32&&active?24:opened.size===8&&!active?25:n%10===0?18+n/10:15+gift.kind;
+    story.say(message,true);
+    toast(treasures[gift.kind]+'  ·  '+n+' / 40');
+  }
+}
+const doors = [], rooms = new Map(), visited = new Set();
+const action = document.querySelector('#use'), fade = document.querySelector('#fade');
+let active = null, crossing = null, nearby = null, celebration = false;
+let zoom = 4.7, distance = 4.7, first = false;
+const exit = new THREE.Vector3(0,0,4.72);
+function viewMode(){
+  first = !first;
+  S.camPitch = first ? 0 : .24;
+  document.querySelector('#view').textContent = first ? '3P' : '1P';
+}
+document.querySelector('#view').onclick=viewMode;
+canvas.addEventListener('wheel',e=>{
+  if (!first) zoom=THREE.MathUtils.clamp(zoom+Math.sign(e.deltaY)*.55,1.6,9);
+},{passive:true});
+function context(){
+  if (!S.started || S.over || crossing || S.elapsed<poseUntil) return null;
+  if(active) {
+    if(S.elfPos.distanceTo(exit)<2) return {type:'leave',label:'Step outside'};
+    if(!visited.has(active) && S.elfPos.distanceTo(pedestal)<2.4)
+      return {type:'roomGift',label:'Unwrap present'};
+    return null;
+  }
+  const gift=gifts.find(g=>!opened.has(g)&&g.group.position.distanceTo(S.elfPos)<1.88);
+  if(gift)return {type:'treeGift',gift,label:'Unwrap present'};
+  const d = doors.find(d=>d.entry.distanceTo(S.elfPos)<2.35);
+  return d ? {type:'enter',door:d,label:(visited.has(d)?'Revisit · ':'Enter · ')+d.label} : null;
+}
+function interact(){
+  const use=context();
+  if(!use) return;
+  if(use.type==='roomGift'){
+    visited.add(active);
+    active.badge.material=new THREE.MeshBasicMaterial({color:0x67ffd1});
+    award(S.room.gift);
+    return;
+  }
+  if(use.type==='treeGift'){
+    opened.add(use.gift);
+    award(use.gift);
+    return;
+  }
+  crossing={door:use.door||active,leaving:!!active,pivot:active?S.room.pivot:use.door.pivot,t:0};
+  S.thawHeld=false;
+  chime();
+}
+action.onclick=interact;
+function updateDoors(dt){
+  if(crossing){
+    const c=crossing, d=c.door;
+    c.t+=dt;
+    c.pivot.rotation.y=-1.49*THREE.MathUtils.smoothstep(c.t,0,.51);
+    fade.style.opacity=String(THREE.MathUtils.smoothstep(c.t,.32,.6));
+    if(c.t>=.61) {
+      c.pivot.rotation.y=0;
+      active=c.leaving?null:d;
+      if(active && !rooms.has(d.kind)) rooms.set(d.kind,interior(d.kind));
+      S.room=active?rooms.get(d.kind):null;
+      if(active){
+        S.room.gift.reset(visited.has(d));
+        const variant=doors.filter(o=>o.kind===d.kind).indexOf(d);
+        story.say(visited.has(d)?23:26+8*d.kind+variant);
+        S.room.accent.color.setHSL((doors.indexOf(d)*.137+d.kind*.2)%1,.52,.26);
+        S.elfPos.set(0,0,2.56);
+        S.camYaw=0;
+        toastEl.style.opacity='0';
+      } else {
+        S.elfPos.copy(d.entry).addScaledVector(d.normal,1.25);
+        S.camYaw=d.yaw+Math.PI;
+        toast(STREET_NAMES[d.target.street]);
+        if(celebration){launchFireworks();celebration=false;}
+      }
+      (active?S.room.room:scene).add(S.elf,S.lantern,S.lanternLight);
+      S.elfYaw=S.camYaw+Math.PI;
+      S.camPitch=first?0:.19;
+      crossing=null;
+      fade.style.opacity='0';
+    }
+  }
+  if(active) S.room.gift.update(dt,S.elapsed);
+  else for(const gift of gifts) gift.update(dt,S.elapsed);
+  nearby=context();
+  action.hidden=!nearby;
+  if(nearby) action.textContent=(isTouch?'':'E  ·  ')+nearby.label;
+  document.querySelector('#location').textContent=active?active.label:S.elfPos.length()<14?'Aurora Plaza':STREET_NAMES[Math.abs(S.elfPos.x)>Math.abs(S.elfPos.z)?(S.elfPos.x>0?1:3):(S.elfPos.z>0?0:2)];
+  targetCountEl.textContent='🎁 '+countGifts()+' / 40';
+}
+function resolveWalls(){
+  const p=S.elfPos;
+  for(const b of active?S.room.solids:S.blocks){
+    const x=p.x-b.x,z=p.z-b.z;
+    const dx=b.hx+.34-Math.abs(x), dz=b.hz+.34-Math.abs(z);
+    if(dx>0 && dz>0){
+      if(dx<dz) p.x+=Math.sign(x||1)*dx;
+      else p.z+=Math.sign(z||1)*dz;
+    }
+  }
+  if(active) p.clampScalar(-4.48,4.48);
+  else if(p.length()>CFG.worldRadius) p.setLength(CFG.worldRadius);
+}
+const ray=new THREE.Ray(), hit=new THREE.Vector3(), bounds=new THREE.Box3();
 function updateCamera(dt) {
-  const cx = S.elfPos.x + Math.sin(S.camYaw) * Math.cos(S.camPitch) * CFG.camDist;
-  const cy = 1.6 + Math.sin(S.camPitch) * CFG.camDist;
-  const cz = S.elfPos.z + Math.cos(S.camYaw) * Math.cos(S.camPitch) * CFG.camDist;
-  camera.position.lerp(_v.set(cx, cy, cz), Math.min(1, dt * 7));
-  camera.lookAt(S.elfPos.x, 1.35, S.elfPos.z);
-  // shadow frustum follows elf
-  moon.position.set(S.elfPos.x - 30, 46, S.elfPos.z - 22);
-  moon.target.position.copy(S.elfPos);
+  const origin=ray.origin.copy(S.elfPos);
+  origin.y=first?1.08:.96;
+  const pitch=S.camPitch;
+  const dir=ray.direction.set(Math.sin(S.camYaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(S.camYaw)*Math.cos(pitch));
+  let limit=active?Math.min(3.45,zoom):zoom;
+  if(!first){
+    if(active){
+      bounds.min.set(-4.62,.17,-4.62);
+      bounds.max.set(4.62,4.43,4.62);
+      if(ray.intersectBox(bounds,hit)) limit=Math.min(limit,hit.distanceTo(origin));
+    }
+    for(const b of active?S.room.solids:S.blocks){
+      bounds.min.set(b.x-b.hx-.18,0,b.z-b.hz-.18);
+      bounds.max.set(b.x+b.hx+.18,b.top+.25,b.z+b.hz+.18);
+      if(ray.intersectBox(bounds,hit)) limit=Math.min(limit,hit.distanceTo(origin));
+    }
+    if(dir.y<0) limit=Math.min(limit,.78/-dir.y);
+  }
+  distance=Math.min(limit,THREE.MathUtils.damp(distance,limit,6,dt));
+  const close=first||distance<1.19;
+  S.elf.visible=S.lantern.visible=!close;
+  camera.position.copy(origin).addScaledVector(dir,close?0:distance);
+  camera.lookAt(_v.copy(origin).sub(dir));
+  if(!active && moon.target.position.distanceTo(S.elfPos)>12){
+    moon.position.set(S.elfPos.x-30,46,S.elfPos.z-22);
+    moon.target.position.copy(S.elfPos);
+    moon.shadow.needsUpdate=true;
+  }
+  sky(camera,S.elapsed,S.explore ? .13 : S.thawed/Math.max(1,S.totalTargets)*.83);
 }
 
 // ---------------- Thaw + sky + timer ----------------
@@ -1197,12 +1400,13 @@ function animate() {
   S.elapsed += dt;
   S.frames = (S.frames || 0) + 1;
   if (S.elf) {
+    if(S.started) story.update(dt,active,crossing);
+    if(S.explore) updateDoors(dt);
     updateElf(dt);
     updateCamera(dt);
   }
   if (S.started) {
-    updateThaw(dt);
-    updateTimer(dt);
+    if(!S.explore){ updateThaw(dt); updateTimer(dt); }
     updateMusic();
   }
   if (S.snow) updateSnow(dt);
@@ -1211,7 +1415,9 @@ function animate() {
   if (S.toastAt && S.elapsed > S.toastAt) { toastEl.style.opacity = '0'; S.toastAt = 0; }
   // beacon pulse
   beaconMat.opacity = 0.13 + Math.sin(S.elapsed * 2.4) * 0.05;
-  renderer.render(scene, camera);
+  const world=active?S.room.room:scene;
+  renderer.render(world, camera);
+  if(performer)performer.draw(renderer,world);
 }
 
 // ---------------- Boot ----------------
@@ -1232,6 +1438,10 @@ async function boot() {
   // opening camera framing
   camera.position.set(S.elfPos.x, 5.5, S.elfPos.z + 10);
   camera.lookAt(0, 3, 0);
+  S.camPitch=.09;
+  S.camYaw=.46;
+  S.targets.forEach(t=>t.beacon.visible=false);
+  manager.onLoad();
   animate();
 }
 boot().catch((err) => {
@@ -1239,20 +1449,49 @@ boot().catch((err) => {
   console.error(err);
 });
 
-startBtn.addEventListener('click', () => {
+document.querySelector('#explore').onclick=()=>start(true);
+startBtn.onclick=()=>start(false);
+function start(explore){
+  S.explore=explore;
+  S.targets.forEach(t=>t.beacon.visible=!explore);
+  S.camPitch=.2;
+  S.camYaw=0;
+  if(explore){
+    S.elfPos.set(-.2,0,19);
+    S.camYaw=1.37;
+    S.elfYaw=S.camYaw-Math.PI;
+    for(const el of [timerEl,thawPctEl,hudBar.parentElement]) el.style.display='none';
+    document.querySelector('#location').hidden=false;
+    for(const t of S.targets){ t.progress=1; applyThawVisual(t); t.beacon.visible=false; }
+    for(const ice of streetIceMeshes) ice.visible=false;
+    for(const lamp of [...S.plazaLamps,...STREET_NAMES.flatMap((_,i)=>S['lamps'+i])]){
+      lamp.userData.bulbMat.emissiveIntensity=2;
+      lamp.userData.glow.material.opacity=.66;
+    }
+    S.treeMats.forEach((m,i)=>m.color.copy(S.treeBaseColors[i]));
+    S.treeGlow.material.opacity=.65;
+    plazaGlow.intensity=160;
+    hemi.intensity=1.74;
+    moon.intensity=1.92;
+  }
   document.getElementById('loadingScreen').style.display = 'none';
   hud.style.display = 'block';
-  if (isTouch) { joyBase.style.display = 'block'; thawBtn.style.display = 'block'; }
+  if (isTouch) { joyBase.style.display = 'block'; if(!explore) thawBtn.style.display = 'block'; }
   initAudio();
   if (S.audio.ctx.state === 'suspended') S.audio.ctx.resume();
   S.started = true;
   S.clock.getDelta();
-  toast('❄️ Thaw the city before sunrise! ❄️');
+  story.say(explore?0:2);
+  toast(explore?'Follow the golden door lights':'Hold E near a frozen house');
+}
+window.addEventListener('blur',()=>{
+  S.keys={}; S.thawHeld=dragging=S.joy.active=false;
+  camTouch=null;
 });
 
 // Debug / test hook
 window.__thaw = {
-  state: S,
+  state: S, doors, camera, gifts, countGifts,
   elfPos: () => ({ x: S.elfPos.x, z: S.elfPos.z, yaw: S.elfYaw }),
   camYaw: () => S.camYaw,
   setCamYaw: (y) => { S.camYaw = y; },
